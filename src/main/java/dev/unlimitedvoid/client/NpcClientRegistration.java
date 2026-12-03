@@ -11,7 +11,8 @@ public final class NpcClientRegistration {
     @SubscribeEvent public static void registerNpcRenderers(EntityRenderersEvent.RegisterRenderers event){
         event.registerEntityRenderer(DomainEntities.INNOCENT_SUN_DOG.get(),InnocentSunDogRenderer::new);
         event.registerEntityRenderer(DomainEntities.SUN_DOG_SERVANT.get(),InnocentSunDogRenderer::new);
-        event.registerEntityRenderer(DomainEntities.MAHORAGA.get(),MahoragaRenderer::new);
+        event.registerEntityRenderer(DomainEntities.STATION_CURSE.get(), net.minecraft.client.renderer.entity.HuskRenderer::new);
+        event.registerEntityRenderer(DomainEntities.MAHORAGA.get(),MahoragaRenderer::new);event.registerEntityRenderer(DomainEntities.TOJI.get(),TojiRenderer::new);event.registerEntityRenderer(DomainEntities.RAMPAGING_TOJI.get(),TojiRenderer::new);
         com.mojang.logging.LogUtils.getLogger().info("NPC renderers registering");
         event.registerEntityRenderer(DomainEntities.AWAKENED_GOJO.get(),c->new JujutsuNpcRenderer(c,true));
         event.registerEntityRenderer(DomainEntities.STUDENT_GOJO.get(),c->new JujutsuNpcRenderer(c,true));

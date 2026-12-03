@@ -33,15 +33,16 @@ public final class MahoragaEntity extends PathfinderMob {
     public int adaptation(Kind kind){return MahoragaRules.stage(entityData.get(ADAPT),kind);}
     public Optional<UUID> ownerId(){return entityData.get(OWNER);}
     @Override public net.minecraft.world.scores.Team getTeam(){var owner=owner();return owner==null?super.getTeam():owner.getTeam();}
-    public JujutsuNpc owner(){if(level() instanceof ServerLevel server&&ownerId().isPresent()&&server.getEntity(ownerId().get()) instanceof JujutsuNpc n)return n;return null;}
-    public void bind(JujutsuNpc owner){entityData.set(OWNER,Optional.of(owner.getUUID()));beginEmergence();}
+    public LivingEntity owner(){if(level() instanceof ServerLevel server&&ownerId().isPresent()&&server.getEntity(ownerId().get()) instanceof LivingEntity n)return n;return null;}
+    public void bind(LivingEntity owner){entityData.set(OWNER,Optional.of(owner.getUUID()));beginEmergence();}
     public boolean emerging(){return entityData.get(EMERGE)>=0&&level().getGameTime()-entityData.get(EMERGE)<60;}
     public boolean dismissing(){return entityData.get(DISMISS)>=0;}
     public void dismiss(){if(!dismissing()){entityData.set(DISMISS,level().getGameTime());getNavigation().stop();attackTarget=null;entityData.set(ATTACK,0);}}
-    public boolean canAct(){var owner=owner();return dev.unlimitedvoid.server.NpcControlService.canFight(this)&&isAlive()&&!isNoAi()&&!emerging()&&!dismissing()&&!DomainService.isCaptive(getUUID())&&(ownerId().isEmpty()||owner!=null&&owner.isAlive()&&!owner.isNoAi());}
-    public boolean enemy(LivingEntity target){var owner=owner();if(owner!=null&&!dev.unlimitedvoid.server.NpcControlService.canFight(owner))return false;if(!dev.unlimitedvoid.server.NpcControlService.canFight(this)||target==this||!target.isAlive()||isAlliedTo(target)||owner!=null&&owner.isAlliedTo(target))return false;
-        if(target instanceof JujutsuNpc||target instanceof MahoragaEntity){Boolean team=dev.unlimitedvoid.server.NpcControlService.teamEnemy(this,target);if(team!=null)return team;}
-        return target instanceof net.minecraft.world.entity.monster.Enemy||target instanceof JujutsuNpc n&&n.isGojo();}
+    public boolean canAct(){var owner=owner();return dev.unlimitedvoid.server.NpcControlService.canFight(this)&&isAlive()&&!isNoAi()&&!emerging()&&!dismissing()&&!DomainService.isCaptive(getUUID())&&(ownerId().isEmpty()||owner!=null&&owner.isAlive()&&(!(owner instanceof net.minecraft.world.entity.Mob mob)||!mob.isNoAi())&&(!(owner instanceof net.minecraft.server.level.ServerPlayer p)||dev.unlimitedvoid.server.TechniqueLoadoutService.sukuna(p)));}
+    public boolean enemy(LivingEntity target){var owner=owner();if(owner!=null&&!dev.unlimitedvoid.server.NpcControlService.canFight(owner))return false;if(!dev.unlimitedvoid.server.NpcControlService.canFight(this)||target==this||target==owner||!target.isAlive()||isAlliedTo(target)||owner!=null&&owner.isAlliedTo(target))return false;
+        if(owner instanceof net.minecraft.server.level.ServerPlayer p)return DomainService.fugaEligible(target,p)&&(target instanceof net.minecraft.world.entity.monster.Enemy||target==p.getLastHurtMob()||target==p.getLastHurtByMob());
+        if(target instanceof dev.unlimitedvoid.entity.TojiEntity||target instanceof JujutsuNpc||target instanceof MahoragaEntity){Boolean team=dev.unlimitedvoid.server.NpcControlService.teamEnemy(this,target);if(team!=null)return team;}
+        return target instanceof dev.unlimitedvoid.entity.TojiEntity||target instanceof net.minecraft.world.entity.monster.Enemy||target instanceof JujutsuNpc n&&n.isGojo();}
     public double forceFactor(Kind kind){return MahoragaRules.forceFactor(adaptation(kind));}
     public boolean hurtAs(Kind kind,DamageSource source,float amount){Kind before=forcedKind;forcedKind=kind;try{return hurt(source,amount);}finally{forcedKind=before;}}
     private Kind kind(DamageSource source){
@@ -63,7 +64,7 @@ public final class MahoragaEntity extends PathfinderMob {
     private void adapt(){long now=level().getGameTime();if(now-lastGlobalTurn<20)return;for(var kind:Kind.values()){int i=kind.ordinal(),stage=adaptation(kind);if(exposures[i]>0&&(stage<4?MahoragaRules.advance(kind,stage,exposures[i],now-first[i],now-advanced[i]):exposures[i]>=15&&now-advanced[i]>=(kind==Kind.PURPLE?160:60))){entityData.set(ADAPT,MahoragaRules.setStage(entityData.get(ADAPT),kind,Math.min(4,stage+1)));if(stage>=3)exposures[i]=12;advanced[i]=now;lastGlobalTurn=now;entityData.set(GROWTH_COUNT,adaptationCount()+1);turnWheel();heal(80);if(level() instanceof ServerLevel server){server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.8f,.65f,.3f),.8f),getX(),getY()+3.5,getZ(),12,.7,.08,.7,.02);server.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(UnlimitedVoid.ID,"mahoraga_turn")),net.minecraft.sounds.SoundSource.HOSTILE,.65f,1);}break;}}}
     @Override public void tick(){
         super.tick();growthTick();if(level().isClientSide||!isAlive())return;long now=level().getGameTime();
-        if(ownerId().isPresent()){var owner=owner();if(owner==null){if(++missingOwner>200)dismiss();}else{missingOwner=0;if(!owner.isAlive()||owner.distanceToSqr(this)>96*96)dismiss();}}
+        if(ownerId().isPresent()){var owner=owner();if(owner==null){if(++missingOwner>200)dismiss();}else{missingOwner=0;if(!owner.isAlive()||owner.distanceToSqr(this)>96*96||owner instanceof net.minecraft.server.level.ServerPlayer p&&(!dev.unlimitedvoid.server.TechniqueLoadoutService.sukuna(p)||p.isSpectator()))dismiss();}}
         if(dismissing()){if(now-entityData.get(DISMISS)>=30)discard();return;}
         if(DomainService.isCaptive(getUUID())&&now%20==0)observe(Kind.VOID);adapt();
         if(!isNoAi()&&!emerging()&&now-lastDamage>=60&&now%40==0&&getHealth()<getMaxHealth())heal(5);

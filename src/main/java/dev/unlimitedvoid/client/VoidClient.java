@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import dev.unlimitedvoid.UnlimitedVoid;
 import dev.unlimitedvoid.DomainKind;
 import dev.unlimitedvoid.DomainTimeline;
+import dev.unlimitedvoid.SukunaProgression;
 import dev.unlimitedvoid.network.DomainNetwork.DomainState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.KeyMapping;
@@ -28,8 +29,6 @@ import org.lwjgl.glfw.GLFW;
 public final class VoidClient {
     private static final KeyMapping TOGGLE = new KeyMapping("key.unlimitedvoid.expand",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, "category.unlimitedvoid");
-    private static final KeyMapping CYCLE = new KeyMapping("key.unlimitedvoid.cycle",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.unlimitedvoid");
     private static final KeyMapping RESET = new KeyMapping("key.unlimitedvoid.reset",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_K,"category.unlimitedvoid");
     private static int burnout;
     private static DomainKind selected = DomainKind.VOID;
@@ -97,7 +96,7 @@ public final class VoidClient {
             int age=state.age()+sinceSnapshot,closing=state.closing()<0?-1:Math.min(40,state.closing()+sinceSnapshot);
             if(closing>=40)continue;
             result.add(new DomainState(state.owner(),state.center(),state.axis(),state.maxRadius()*DomainTimeline.growth(state.kind(),age),age,
-                Math.max(0,state.remaining()-sinceSnapshot),state.kind(),state.maxRadius(),state.integrity(),closing));
+                Math.max(0,state.remaining()-sinceSnapshot),state.kind(),state.maxRadius(),state.integrity(),closing,state.slashSpeed(),state.focus(),state.focusMultiplier()));
         }
         return result;
     }
@@ -139,9 +138,10 @@ public final class VoidClient {
     @SubscribeEvent
     public static void hud(RenderGuiEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
-        if (mc.player==null || mc.options.hideGui) return;
-        event.getGuiGraphics().drawString(mc.font,Component.translatable("hud.unlimitedvoid.selected",
-                Component.translatable(selected.translation), CYCLE.getTranslatedKeyMessage(),TOGGLE.getTranslatedKeyMessage()),8,8,0xE0DFD9,true);
+        if (mc.player==null || mc.options.hideGui || TechniqueLoadoutClient.self()) return;
+        Component toggleStatus = TechniqueLoadoutClient.sukuna() && ProgressionClient.locked(SukunaProgression.SHRINE)
+                ? ProgressionClient.fingerLock(SukunaProgression.SHRINE) : Component.literal("开关");
+        event.getGuiGraphics().drawString(mc.font,Component.literal("领域："+Component.translatable(selected.translation).getString()+" ["+TOGGLE.getTranslatedKeyMessage().getString()+"] ").append(toggleStatus),8,8,0xE0DFD9,true);
         event.getGuiGraphics().drawString(mc.font,Component.translatable("hud.unlimitedvoid.burnout",Math.max(0,burnout-sinceSnapshot+19)/20,RESET.getTranslatedKeyMessage()),8,20,0xCCA0A0,true);
         if(debugClash())event.getGuiGraphics().drawString(mc.font,Component.literal("领域对峙 · 重叠区必中抵消"),8,56,0xDFB5DA,true);
         for(var state:renderStates()) if(state.owner().equals(mc.player.getUUID())) {
@@ -181,7 +181,6 @@ public final class VoidClient {
         }
         while (TOGGLE.consumeClick()) if (mc.screen == null) toggle();
         while (RESET.consumeClick()) if (mc.screen == null) dev.unlimitedvoid.network.DomainNetwork.requestReset();
-        while (CYCLE.consumeClick()) if (mc.screen == null) dev.unlimitedvoid.network.DomainNetwork.requestCycle();
         if (mc.isPaused()) return;
         sinceSnapshot++;
         if (sinceSnapshot > 40) captive = false;
@@ -312,9 +311,9 @@ public final class VoidClient {
     private static float smooth(float value) { return value * value * (3 - 2 * value); }
 
     @Mod.EventBusSubscriber(modid = UnlimitedVoid.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Registration {
+    public static final class VoidClientRegistration {
         @SubscribeEvent
-        public static void keys(RegisterKeyMappingsEvent event) { event.register(TOGGLE); event.register(CYCLE); event.register(RESET); }
+        public static void registerVoidClientKeys(RegisterKeyMappingsEvent event) { event.register(TOGGLE); event.register(RESET); }
 
         @SubscribeEvent
         public static void shaders(RegisterShadersEvent event) throws java.io.IOException {

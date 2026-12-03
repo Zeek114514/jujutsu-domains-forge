@@ -18,7 +18,7 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid=UnlimitedVoid.ID)
 public final class NpcControlService {
     private static final Map<UUID,Long> LAST=new HashMap<>(),INFO=new HashMap<>();
-    public static boolean supported(Entity e){return e instanceof JujutsuNpc||e instanceof MahoragaEntity||e instanceof InnocentSunDog;}
+    public static boolean supported(Entity e){return e instanceof TojiEntity||e instanceof JujutsuNpc||e instanceof MahoragaEntity||e instanceof InnocentSunDog;}
     public static boolean editor(ServerPlayer p){return p.getAbilities().instabuild||p.hasPermissions(2);}
     public static int mode(Entity e){return Math.max(0,Math.min(2,e.getPersistentData().getInt("uv_order")));}
     public static int team(Entity e){int own=Math.max(0,Math.min(2,e.getPersistentData().getInt("uv_team")));if(own==0&&e instanceof MahoragaEntity m&&m.owner()!=null)return team(m.owner());return own;}
@@ -30,7 +30,7 @@ public final class NpcControlService {
         if(e.getEntity() instanceof ServerPlayer p)request(p,e.getTarget().getId(),9);
     }
     public static void request(ServerPlayer p,int id,int op){
-        if(op<0||op>10||!p.isAlive())return;long now=p.serverLevel().getGameTime();
+        if(op<0||op>11||!p.isAlive())return;long now=p.serverLevel().getGameTime();
         var throttle=op==0?INFO:LAST;if(now-throttle.getOrDefault(p.getUUID(),-100L)<(op==0?10:4))return;throttle.put(p.getUUID(),now);
         if(op==8&&editor(p)){resetArena(p);return;}
         var e=p.serverLevel().getEntity(id);if(!(e instanceof Mob npc)||!supported(npc)||!npc.isAlive()||p.distanceToSqr(npc)>(op==0?24*24:8*8)||!p.hasLineOfSight(npc))return;
@@ -40,18 +40,23 @@ public final class NpcControlService {
         }else if(op>=4&&op<=6){stop(npc);npc.getPersistentData().putInt("uv_team",op==6?0:op-3);}
         else if(op==7)startArena(p,npc);
         else if(op==8)resetArena(p);
+        else if(op==11&&npc instanceof TojiEntity toji){
+            stop(npc);npc.getPersistentData().putInt("uv_order",2);
+            p.openMenu(new net.minecraft.world.SimpleMenuProvider((window,inventory,player)->new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x1,window,inventory,toji.vault(),1),Component.translatable("container.unlimitedvoid.toji_vault")));return;
+        }
         else if(op==10){
             stop(npc);npc.getPersistentData().putInt("uv_order",0);
+            if(npc instanceof TojiEntity t)t.acquireTarget();
             if(npc instanceof JujutsuNpc n){var targets=p.serverLevel().getEntitiesOfClass(LivingEntity.class,n.getBoundingBox().inflate(24),t->NpcTechniqueService.enemy(n,t)&&n.hasLineOfSight(t));targets.sort(Comparator.comparingDouble(n::distanceToSqr));if(!targets.isEmpty())n.setTarget(targets.get(0));}
         }
         send(p,npc,op!=0);
     }
     public static void stop(Mob npc){
-        npc.setTarget(null);npc.getNavigation().stop();
+        CombatArtsService.cleanup(npc);npc.setTarget(null);npc.getNavigation().stop();if(npc instanceof TojiEntity t)t.cancelAttack();
         if(npc instanceof JujutsuNpc n){n.cancelPunch();n.tacticUntil=0;NpcTechniqueService.cancel(n);DomainService.dismissNpc(n);FugaService.cancel(n.getUUID());}
     }
     private static void send(ServerPlayer p,Mob n,boolean open){
-        String state="待命";
+        String state=n instanceof TojiEntity t?t.status():"待命";
         if(n instanceof JujutsuNpc j)state=(j.staggered()?"硬直":j.getTarget()!=null?"交战":"警戒")+" · 领域"+(j.domainReady()?"就绪":"冷却")+(j.canReverse()?" · 反转术式":"");
         NpcControlNetwork.send(p,new NpcControlNetwork.State(n.getId(),n.getName().getString().substring(0,Math.min(128,n.getName().getString().length())),mode(n),team(n),p.getPersistentData().contains("uv_arena"),open,state));
     }

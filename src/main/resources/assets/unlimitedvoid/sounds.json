@@ -211,5 +211,128 @@
         "preload": true
       }
     ]
+  },
+  "purple_kyoshiki": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:purple_kyoshiki",
+        "preload": true,
+        "attenuation_distance": 128
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.purple_kyoshiki"
+  },
+  "purple_murasaki": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:purple_murasaki",
+        "preload": true,
+        "attenuation_distance": 128
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.purple_murasaki"
+  },
+  "shrine_cut": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:shrine_cut_1",
+        "preload": true,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "unlimitedvoid:shrine_cut_2",
+        "preload": true,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "unlimitedvoid:shrine_cut_3",
+        "preload": true,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "unlimitedvoid:shrine_cut_4",
+        "preload": true,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.shrine_cut"
+  },
+  "shrine_hit": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:shrine_hit_1",
+        "preload": true,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "unlimitedvoid:shrine_hit_2",
+        "preload": true,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "unlimitedvoid:shrine_hit_3",
+        "preload": true,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.shrine_hit"
+  },
+  "maximum_blue_voice": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:maximum_blue_charge",
+        "preload": true,
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.maximum_blue_voice"
+  },
+  "maximum_blue_release": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:maximum_blue_release",
+        "preload": true,
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.maximum_blue_release"
+  },
+  "mahoraga_npc_summon": {
+    "sounds": [{ "name": "unlimitedvoid:mahoraga_npc_summon", "preload": true }],
+    "subtitle": "subtitles.unlimitedvoid.mahoraga_npc_summon"
+  },
+  "mahoraga_player_summon": {
+    "sounds": [{ "name": "unlimitedvoid:mahoraga_player_summon", "preload": true }],
+    "subtitle": "subtitles.unlimitedvoid.mahoraga_player_summon"
+  },
+  "gojo_transform_voice": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:gojo_transform_voice",
+        "preload": true,
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.gojo_transform_voice"
+  },
+  "sukuna_transform_voice": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:sukuna_transform_voice",
+        "preload": true,
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.sukuna_transform_voice"
+  },
+  "black_flash": {
+    "sounds": [
+      {
+        "name": "unlimitedvoid:black_flash",
+        "preload": true,
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.unlimitedvoid.black_flash"
   }
 }

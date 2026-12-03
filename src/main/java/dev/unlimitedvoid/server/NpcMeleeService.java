@@ -12,7 +12,8 @@ import org.joml.Vector3f;
 public final class NpcMeleeService {
     private NpcMeleeService(){}
     public static boolean start(JujutsuNpc npc,LivingEntity target,LimitlessKind kind){
-        if(npc.staggered()||!npc.isGojo()||!npc.isAlive()||((DomainService.isCaptive(npc.getUUID())||DomainService.npcChanting(npc))||DomainService.npcChanting(npc))||npc.isNoAi()||kind==LimitlessKind.PURPLE||kind==LimitlessKind.RED&&!npc.isAwakened()||npc.punchKind()>=0||!NpcTechniqueService.enemy(npc,target)||!npc.hasLineOfSight(target)||npc.distanceToSqr(target)>NpcMeleeRules.REACH*NpcMeleeRules.REACH||NpcTechniqueService.charging(npc)||NpcTechniqueService.detonating(npc))return false;
+        if(BindingVowService.preparing(npc)||npc.staggered()||!npc.isGojo()||!npc.isAlive()||((DomainService.isCaptive(npc.getUUID())||DomainService.npcChanting(npc))||DomainService.npcChanting(npc))||npc.isNoAi()||kind==LimitlessKind.PURPLE||kind==LimitlessKind.RED&&!npc.isAwakened()||npc.punchKind()>=0||!NpcTechniqueService.enemy(npc,target)||!npc.hasLineOfSight(target)||npc.distanceToSqr(target)>NpcMeleeRules.REACH*NpcMeleeRules.REACH||NpcTechniqueService.charging(npc)||NpcTechniqueService.detonating(npc))return false;
+        if(BindingVowService.burnout(npc)>0||CombatArtsService.amplification(npc)){npc.beginStrike(target.getUUID());return true;}
         npc.beginPunch(kind,target.getUUID());
         if(kind==LimitlessKind.BLUE){var pull=npc.position().subtract(target.position());if(pull.lengthSqr()>.01){target.setDeltaMovement(target.getDeltaMovement().scale(1-.5*MahoragaService.force(target,MahoragaRules.Kind.BLUE)).add(pull.normalize().scale(.22*MahoragaService.force(target,MahoragaRules.Kind.BLUE))));target.hurtMarked=true;}}
         particles(npc,kind,npc.getEyePosition().add(npc.getLookAngle().scale(.55)).add(0,-.3,0),6);
@@ -21,6 +22,7 @@ public final class NpcMeleeService {
     public static void impact(JujutsuNpc npc,LivingEntity target,LimitlessKind kind){
         if(npc.staggered()||!npc.isAlive()||((DomainService.isCaptive(npc.getUUID())||DomainService.npcChanting(npc))||DomainService.npcChanting(npc))||NpcTechniqueService.charging(npc)||NpcTechniqueService.detonating(npc)||!NpcTechniqueService.enemy(npc,target)||!npc.hasLineOfSight(target)||npc.distanceToSqr(target)>2.8*2.8)return;
         npc.swing(InteractionHand.MAIN_HAND,true);
+        if(BindingVowService.burnout(npc)>0||CombatArtsService.amplification(npc)){if(target.hurt(npc.damageSources().mobAttack(npc),28*npc.attackScale()))NpcHitFeedback.impact(npc,target,npc.comboStep()==2,2);return;}
         float damage=NpcMeleeRules.damage(kind)*npc.attackScale();boolean hurt=target instanceof dev.unlimitedvoid.entity.MahoragaEntity mahoraga?mahoraga.hurtAs(kind==LimitlessKind.RED?MahoragaRules.Kind.RED:MahoragaRules.Kind.BLUE,npc.damageSources().mobAttack(npc),damage):target.hurt(npc.damageSources().mobAttack(npc),damage);if(!hurt)return;
         NpcHitFeedback.impact(npc,target,kind==LimitlessKind.RED||npc.comboStep()==2,kind==LimitlessKind.RED?1:0);
         Vec3 direction=kind==LimitlessKind.RED?target.position().subtract(npc.position()):npc.position().subtract(target.position());

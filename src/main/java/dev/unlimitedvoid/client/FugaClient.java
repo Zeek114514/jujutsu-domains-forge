@@ -2,6 +2,7 @@ package dev.unlimitedvoid.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.unlimitedvoid.FugaTimeline;
+import dev.unlimitedvoid.SukunaProgression;
 import dev.unlimitedvoid.UnlimitedVoid;
 import dev.unlimitedvoid.network.DomainNetwork;
 import net.minecraft.client.KeyMapping;
@@ -27,8 +28,6 @@ import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid=UnlimitedVoid.ID,value=Dist.CLIENT)
 public final class FugaClient {
-    private static final KeyMapping PREVIEW=new KeyMapping("key.unlimitedvoid.fuga",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_H,"category.unlimitedvoid");
-    private static final KeyMapping RESET=new KeyMapping("key.unlimitedvoid.fuga_reset",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_O,"category.unlimitedvoid");
     private static final Map<UUID,Effect> EFFECTS=new LinkedHashMap<>();
     private static ClientLevel lastLevel;
     private static int cooldown,dust;
@@ -71,8 +70,6 @@ public final class FugaClient {
         var mc=Minecraft.getInstance();
         if(mc.level!=lastLevel)clear(mc.level);
         if(mc.level==null||mc.player==null){clear(mc.level);return;}
-        while(PREVIEW.consumeClick())if(mc.screen==null&&!mc.isPaused())DomainNetwork.requestFuga();
-        while(RESET.consumeClick())if(mc.screen==null&&!mc.isPaused())DomainNetwork.resetFuga();
         if(mc.isPaused())return;
         if(FugaParticles.ENABLED)FugaParticles.begin();
         if(cooldown>0)cooldown--;
@@ -100,10 +97,10 @@ public final class FugaClient {
         }
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
-        var mc=Minecraft.getInstance();if(mc.player==null||mc.options.hideGui)return;
+        var mc=Minecraft.getInstance();if(mc.player==null||mc.options.hideGui||mc.screen!=null||!TechniqueLoadoutClient.sukuna())return;
         Component state=Component.translatable(casting?"hud.unlimitedvoid.fuga_casting":cooldown>0?"hud.unlimitedvoid.fuga_cooldown":"hud.unlimitedvoid.fuga_ready",(cooldown+19)/20);
-        event.getGuiGraphics().drawString(mc.font,Component.translatable("hud.unlimitedvoid.fuga",PREVIEW.getTranslatedKeyMessage(),state,RESET.getTranslatedKeyMessage()),8,68,0xFFC381,true);
-        if(dust>0)event.getGuiGraphics().drawString(mc.font,Component.translatable("hud.unlimitedvoid.fuga_dust",dust),8,80,dust>=100?0xFF7340:0xD3AD88,true);
+        if (ProgressionClient.locked(SukunaProgression.FURNACE)) state=ProgressionClient.fingerLock(SukunaProgression.FURNACE);
+        event.getGuiGraphics().drawString(mc.font,Component.literal("灶·开 ["+LimitlessClient.slotKey(2)+"] · ").append(state).append(dust>0?" · 粉尘 "+dust:""),8,120,0xFFC381,true);
     }
     @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles event){
         var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null||mc.isPaused())return;
@@ -177,7 +174,7 @@ public final class FugaClient {
         }
     }
     @Mod.EventBusSubscriber(modid=UnlimitedVoid.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Registration {
-        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event){event.register(PREVIEW);event.register(RESET);}
+    public static final class FugaClientRegistration {
+        @SubscribeEvent public static void registerFugaClientKeys(RegisterKeyMappingsEvent event){}
     }
 }

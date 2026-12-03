@@ -13,6 +13,7 @@ public final class DomainSeals {
             float weight=DomainSealTimeline.weight(domain.kind(),domain.age()+partial,domain.closing());
             if(weight>0)return new Seal(domain.kind(),weight);
         }
-        return null;
+        float weight=WorldSlashClient.sealWeight(caster,partial);
+        return weight>0?new Seal(DomainKind.SHRINE,weight):null;
     }
 }

@@ -19,6 +19,14 @@ public final class DomainEntities {
     public static final RegistryObject<EntityType<JujutsuNpc>> AWAKENED_GOJO=npc("awakened_gojo");
     public static final RegistryObject<EntityType<JujutsuNpc>> MEGUMI_SUKUNA=npc("megumi_sukuna");
     public static final RegistryObject<EntityType<dev.unlimitedvoid.entity.MahoragaEntity>> MAHORAGA=TYPES.register("mahoraga",()->EntityType.Builder.<dev.unlimitedvoid.entity.MahoragaEntity>of(dev.unlimitedvoid.entity.MahoragaEntity::new,MobCategory.CREATURE).sized(1.4f,4f).clientTrackingRange(12).updateInterval(2).build(UnlimitedVoid.ID+":mahoraga"));
+    public static final RegistryObject<EntityType<dev.unlimitedvoid.entity.StationCurse>> STATION_CURSE =
+            TYPES.register("station_curse", () -> EntityType.Builder
+                    .<dev.unlimitedvoid.entity.StationCurse>of(dev.unlimitedvoid.entity.StationCurse::new, MobCategory.MONSTER)
+                    .sized(.68f, 2.05f).clientTrackingRange(10).updateInterval(1).noSave()
+                    .build(UnlimitedVoid.ID + ":station_curse"));
+    public static final RegistryObject<EntityType<dev.unlimitedvoid.entity.TojiEntity>> TOJI=toji("toji");
+    public static final RegistryObject<EntityType<dev.unlimitedvoid.entity.TojiEntity>> RAMPAGING_TOJI=toji("rampaging_toji");
+    private static RegistryObject<EntityType<dev.unlimitedvoid.entity.TojiEntity>> toji(String name){return TYPES.register(name,()->EntityType.Builder.<dev.unlimitedvoid.entity.TojiEntity>of(dev.unlimitedvoid.entity.TojiEntity::new,MobCategory.CREATURE).sized(.6f,1.95f).clientTrackingRange(10).updateInterval(2).build(UnlimitedVoid.ID+":"+name));}
     private static RegistryObject<EntityType<JujutsuNpc>> npc(String name){
         return TYPES.register(name,()->EntityType.Builder.<JujutsuNpc>of(JujutsuNpc::new,MobCategory.CREATURE)
             .sized(.6f,1.95f).clientTrackingRange(10).updateInterval(3).build(UnlimitedVoid.ID+":"+name));

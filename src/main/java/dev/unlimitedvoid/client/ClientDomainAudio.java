@@ -34,7 +34,7 @@ public final class ClientDomainAudio {
         float volume=DomainSounds.gain(caster.equals(mc.player.getUUID())?1.0f:0.75f);
         if(volume<=0)return;
         expansion=new SimpleSoundInstance((kind==DomainKind.VOID?DomainSounds.VOID_EXPAND:DomainSounds.SHRINE_EXPAND).get().getLocation(),
-                SoundSource.VOICE,volume,1,RandomSource.create(),false,0,SoundInstance.Attenuation.NONE,0,0,0,true);
+                SoundSource.VOICE,volume,1,RandomSource.create(),false,0,SoundInstance.Attenuation.NONE,(mc.level.random.nextFloat()-.5)*1.4,0,-.5,true);
         voiceUntil=mc.player.tickCount+DomainTimeline.chant(kind);
         mc.getSoundManager().play(expansion);
         voices.put(caster,expansion);
@@ -98,13 +98,13 @@ public final class ClientDomainAudio {
             loop=new Loop(inside.kind());mc.getSoundManager().play(loop);
         }
         if(loop!=null) loop.fading=!enabled;
-        if(inside.kind()==DomainKind.SHRINE && inside.closing()<0 && inside.age()>=DomainTimeline.formed(inside.kind()) && DomainConfig.SOUND_VOLUME.get()>0 && ++windTicks>=6) {
+        if(inside.kind()==DomainKind.SHRINE && inside.closing()<0 && inside.age()>=DomainTimeline.formed(inside.kind()) && DomainConfig.SOUND_VOLUME.get()>0 && ++windTicks>=Math.max(1,3/inside.slashSpeed())) {
             windTicks=0;
             // These are the audible nearby field slashes. Individual victims add
             // spatial impact sounds, capped separately by the logical server.
-            mc.getSoundManager().play(new SimpleSoundInstance(DomainSounds.SLASH_WIND.get().getLocation(),SoundSource.PLAYERS,
-                    DomainSounds.gain(speaking()?0.09f:0.38f),0.95f+mc.level.random.nextFloat()*0.10f,RandomSource.create(),false,0,
-                    SoundInstance.Attenuation.NONE,0,0,0,true));
+            mc.getSoundManager().play(new SimpleSoundInstance(DomainSounds.SHRINE_CUT.get().getLocation(),SoundSource.PLAYERS,
+                    DomainSounds.gain(speaking()?0.08f:0.32f),.95f+mc.level.random.nextFloat()*.16f,RandomSource.create(),false,0,
+                    SoundInstance.Attenuation.NONE,(mc.level.random.nextFloat()-.5)*1.4,0,-.5,true));
         }
     }
     private static final class Loop extends AbstractTickableSoundInstance {

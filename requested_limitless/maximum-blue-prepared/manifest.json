@@ -1,0 +1,69 @@
+{
+  "source_page": "https://www.voicy.network/sounds/s4VVnxzzFkm3PrBfhGk3Ig-maximum-output-blue",
+  "source_file": "requested_limitless/maximum-output-blue-voicy.mp3",
+  "source_sha256": "59b7b52a6761fd6123b25286694a23ce980cd28304fa8dee84aaf7c46cfb8b9b",
+  "stem_sha256": "6ecc645d185f90bee99551dc91960c84fe9183ab11b50dbe6ea51ff9eb32b66e",
+  "separation_model": "Kim_Vocal_2.onnx",
+  "model_uvr_tail_md5": "970b3f9492014d18fefeedfe4773cb42",
+  "separation": "MDX stereo 44100Hz; polarity ensemble; compensation 1.009",
+  "charge_source_interval_seconds": [
+    0,
+    4.65
+  ],
+  "processing_filters": "highpass=f=70,lowpass=f=9000,afftdn=nr=6:nf=-40,loudnorm=I=-18:TP=-2:LRA=11,aresample=44100,afade=t=in:st=0:d=0.008,afade=t=out:st=4.5:d=0.15",
+  "full_comparison_peak_limiter": 0.65,
+  "manual_listening_verified": false,
+  "release_ao_clip_verified": "User confirmed candidate in this conversation; ASR remains inconsistent.",
+  "last_shout_candidate_source_interval_seconds": [
+    9.4,
+    11.6
+  ],
+  "last_shout_candidate_note": "User confirmed Ao. Stronger adaptive spectral denoising applied to selected interval.",
+  "gameplay_integrated": true,
+  "limitations": "Extracted vocals may retain effects. Release identity confirmed by user rather than ASR. Full comparison includes residual audio.",
+  "outputs": [
+    {
+      "file": "requested_limitless/maximum-blue-prepared/maximum_blue_charge.wav",
+      "duration_seconds": 4.65,
+      "decoded_peak": 0.76812744140625,
+      "sha256": "74747e50c1e67c891687632fc1dd671d46e288619265ac167126842ce752df57"
+    },
+    {
+      "file": "requested_limitless/maximum-blue-prepared/maximum_blue_charge.ogg",
+      "duration_seconds": 4.65,
+      "decoded_peak": 0.7708450555801392,
+      "sha256": "9684482a91105c296ec37fa3e773862a70f9a751d43f1127f1db58d04cfb52a1"
+    },
+    {
+      "file": "docs/images/maximum-blue-voice-preview.mp3",
+      "duration_seconds": 4.650861678004535,
+      "decoded_peak": 0.7450080513954163,
+      "sha256": "45231b4766f085a4e492a345a59feda40f890d1e6a64ff2f89083dbf27118324"
+    },
+    {
+      "file": "requested_limitless/maximum-blue-prepared/full-separated-comparison.mp3",
+      "duration_seconds": 18.901043083900227,
+      "decoded_peak": 0.632337212562561,
+      "sha256": "01a767d9169f908e6135d969188c517c209ce372cce30509f7268c6b32c6a7ed"
+    },
+    {
+      "file": "docs/images/maximum-blue-release-voice.mp3",
+      "duration_seconds": 2.2,
+      "decoded_peak": 0.631040096282959,
+      "sha256": "90167e601147589137b203c351787e80f7a5394a6a88d4ac41e805565f13eeff"
+    },
+    {
+      "file": "requested_limitless/maximum-blue-prepared/maximum_blue_release.wav",
+      "duration_seconds": 2.2,
+      "decoded_peak": 0.649993896484375,
+      "sha256": "bb67b7ee3d3b0f4c209b88996cdad8aac4d610cb0e650fd7575349f8517092b1"
+    },
+    {
+      "file": "requested_limitless/maximum-blue-prepared/maximum_blue_release.ogg",
+      "duration_seconds": 2.2,
+      "decoded_peak": 0.6656498312950134,
+      "sha256": "9d84f46dca6174558adedc37fc460a14697e49baffc8e88ff2e97ee0d78afc06"
+    }
+  ],
+  "release_processing_filters": "highpass=f=150,lowpass=f=5500,afftdn=nr=14:nf=-32:tn=1,loudnorm=I=-18:TP=-4:LRA=11,aresample=44100,alimiter=limit=0.65:level=false,afade=t=in:st=0:d=0.025,afade=t=out:st=2:d=0.2"
+}

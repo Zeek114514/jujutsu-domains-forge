@@ -1,0 +1,29 @@
+{
+  "text": "一秒やる、どけ",
+  "language": "Japanese original recording",
+  "source": "https://www.youtube.com/watch?v=Ojv7QUBQIrs",
+  "source_sha256": "36f47e59a8d23558c6d6647029cd71a3036583440d9555b2afa2a78e0888e171",
+  "source_range": [
+    3.55,
+    8.95
+  ],
+  "speech_windows": [
+    [
+      3.55,
+      5.4
+    ],
+    [
+      7.35,
+      8.95
+    ]
+  ],
+  "pause": "Original 1.95-second interval replaced with digital silence",
+  "separation": "Kim_Vocal_2.onnx MDX polarity ensemble",
+  "filters": "highpass=f=75,lowpass=f=8000,afftdn=nr=8:nf=-40,loudnorm=I=-18:TP=-3:LRA=10,alimiter=limit=0.85:level=false",
+  "duration": 5.4,
+  "peak": 0.69415283203125,
+  "manual_listening_verified": false,
+  "gameplay_integrated": true,
+  "sound_event": "unlimitedvoid:sukuna_transform_voice",
+  "note": "Retains original Japanese speech; no synthesized speech. Possible source-separation artifacts remain. Third-party anime recording is not covered by the project MIT licence."
+}

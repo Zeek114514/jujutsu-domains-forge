@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 /** Defensive Infinity only: no combat target, reflection damage or world-wide projectile scans. */
 @Mod.EventBusSubscriber(modid=UnlimitedVoid.ID)
 public final class NpcInfinity {
-    private static boolean active(JujutsuNpc npc){return npc.isAlive()&&npc.isGojo()&&DomainConfig.GOJO_INFINITY.get()&&!CursedToolCombat.nullified(npc);}
+    static boolean active(JujutsuNpc npc){return npc.isAlive()&&npc.isGojo()&&DomainConfig.GOJO_INFINITY.get()&&!CursedToolCombat.nullified(npc)&&BindingVowService.burnout(npc)==0&&!CombatArtsService.amplification(npc);}
     @SubscribeEvent public static void attack(LivingAttackEvent event){
         if(!(event.getEntity() instanceof JujutsuNpc npc)||npc.level().isClientSide||!active(npc))return;
         var source=event.getSource();
@@ -25,10 +25,7 @@ public final class NpcInfinity {
         if(source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
         if(source.is(DamageTypeTags.IS_PROJECTILE)||source.is(DamageTypes.PLAYER_ATTACK)||source.is(CursedToolCombat.SOUL_CUT)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)){
             if(source.getEntity() instanceof dev.unlimitedvoid.entity.MahoragaEntity mahoraga){if(mahoraga.adaptation(dev.unlimitedvoid.MahoragaRules.Kind.INFINITY)>=4)return;mahoraga.observe(dev.unlimitedvoid.MahoragaRules.Kind.INFINITY);}
-            // Domain amplification permits deliberate close contact, not long-range Dismantle.
-            if(source.getEntity() instanceof JujutsuNpc sukuna&&!sukuna.isGojo()&&sukuna.isAlive()&&!sukuna.isNoAi()&&sukuna.distanceToSqr(npc)<=4.5*4.5){
-                if(npc.level() instanceof ServerLevel server)server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.35f,.35f,.42f),.7f),npc.getX(),npc.getY()+1,npc.getZ(),5,.25,.4,.25,.02);return;
-            }
+            if(source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker&&source.getDirectEntity()==attacker&&CombatArtsService.amplification(attacker)&&attacker.distanceToSqr(npc)<=4.5*4.5&&!(attacker instanceof JujutsuNpc n&&n.punchKind()>=3))return;
             event.setCanceled(true);spark(npc,npc.getBoundingBox().getCenter());
         }
     }

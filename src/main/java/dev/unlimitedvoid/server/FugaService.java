@@ -34,7 +34,7 @@ public final class FugaService {
         LAST_RESET.put(p.getUUID(),now);READY.remove(p.getUUID());DomainNetwork.fugaStatus(p);
     }
     public static void request(ServerPlayer player) {
-        if(CursedToolCombat.nullified(player))return;
+        if(WorldSlashService.preparing(player)||BindingVowService.blocked(player)||CursedToolCombat.nullified(player)||CombatArtsService.amplification(player))return;
         if(!player.isAlive() || player.isSpectator() || DomainService.isCaptive(player.getUUID())) return;
         int now=player.server.getTickCount();
         if(CASTS.containsKey(player.getUUID()) || LimitlessService.casting(player.getUUID()) || now<READY.getOrDefault(player.getUUID(),0)) return;
@@ -47,7 +47,7 @@ public final class FugaService {
     }
     public static void cancel(UUID owner){var c=CASTS.remove(owner);if(c!=null)for(var p:c.level.players())if(c.listeners.contains(p.getUUID()))send(c,p,2);}
     public static boolean request(dev.unlimitedvoid.entity.JujutsuNpc npc){
-        if(CursedToolCombat.nullified(npc))return false;
+        if(BindingVowService.blocked(npc)||CursedToolCombat.nullified(npc)||CombatArtsService.amplification(npc))return false;
         if(npc.isGojo()||!npc.isAlive()||npc.isNoAi()||DomainService.isCaptive(npc.getUUID())||DomainService.npcChanting(npc)||CASTS.containsKey(npc.getUUID())||CASTS.size()>=FugaTimeline.MAX_CASTS||npc.level().getServer().getTickCount()<READY.getOrDefault(npc.getUUID(),0))return false;
         npc.cancelPunch();var c=new Cast(npc,npc.level().getServer().getTickCount());CASTS.put(npc.getUUID(),c);READY.put(npc.getUUID(),c.start+FugaTimeline.COOLDOWN);npc.getNavigation().stop();syncObservers(c);return true;
     }
@@ -96,7 +96,7 @@ public final class FugaService {
                     if(dev.unlimitedvoid.DomainConfig.FUGA_COMBAT.get())c.dust=DomainService.consumeFugaDust(player,c.to);
                     if(c.dust!=null){for(var listener:c.level.players())if(c.listeners.contains(listener.getUUID()))send(c,listener,3);status(player);}
                 }
-                if(((int)burst)%4==0)FugaCombat.pulse(player,c.from,c.to,burst,c.dust,c.struck);
+                if(((int)burst)%4==0)FugaCombat.pulse(player,c.from,c.to,burst,c.dust,c.struck,c.vowPower);
             }
             if(now%10==0)syncObservers(c);
             if(c.released && age>=FugaTimeline.CHARGE+c.flight+FugaTimeline.AFTERMATH){iterator.remove();status(player);}
@@ -116,9 +116,9 @@ public final class FugaService {
         }
     }
     private static final class Cast {
-        final UUID owner;final ServerLevel level;final int start,seed;final boolean npc;
+        float vowPower;final UUID owner;final ServerLevel level;final int start,seed;final boolean npc;
         final long startGameTime;final java.util.Set<UUID> listeners=new java.util.HashSet<>(),struck=new java.util.HashSet<>();
         Vec3 from,to;int flight=1;boolean released,impacted;DomainService.FugaDust dust;
-        Cast(net.minecraft.world.entity.LivingEntity p,int tick){owner=p.getUUID();npc=p instanceof dev.unlimitedvoid.entity.JujutsuNpc;level=(ServerLevel)p.level();start=tick;startGameTime=level.getGameTime();seed=p.getRandom().nextInt();from=hand(p);to=from;}
+        Cast(net.minecraft.world.entity.LivingEntity p,int tick){vowPower=BindingVowService.consume(p,false);owner=p.getUUID();npc=p instanceof dev.unlimitedvoid.entity.JujutsuNpc;level=(ServerLevel)p.level();start=tick;startGameTime=level.getGameTime();seed=p.getRandom().nextInt();from=hand(p);to=from;}
     }
 }

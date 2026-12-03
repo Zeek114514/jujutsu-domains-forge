@@ -3,6 +3,7 @@ public final class NpcCombatCheck {
     static int checks;
     static void check(boolean value,String name){checks++;if(!value)throw new AssertionError(name);}
     public static void main(String[] args){
+        int counter=0;for(int roll=0;roll<100;roll++){boolean success=NpcBattleRules.counterDomain(roll);check(success==(roll<30),"single expansion counter roll");if(success)counter++;}check(counter==30,"exact thirty percent counter outcomes");
         int[] counts=new int[3];
         for(int roll=0;roll<100;roll++){check(NpcCombatRules.choose(false,roll)==LimitlessKind.BLUE,"student never rolls red/purple");counts[NpcCombatRules.choose(true,roll).ordinal()]++;}
         check(counts[0]==50&&counts[1]==45&&counts[2]==5,"advanced exact 50/45/5 distribution");

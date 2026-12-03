@@ -20,7 +20,7 @@ public final class CursedToolCombat {
     private static final String NULLIFIED="uv_tool_nullify_until";
     public static boolean nullified(LivingEntity entity){return entity.getPersistentData().getLong(NULLIFIED)>entity.level().getGameTime();}
     public static boolean spearContact(DamageSource source,LivingEntity target){
-        return source.is(DamageTypes.PLAYER_ATTACK)&&source.getEntity() instanceof Player attacker&&source.getDirectEntity()==attacker&&attacker.distanceToSqr(target)<=4.5*4.5&&attacker.getMainHandItem().getItem() instanceof CursedToolItem tool&&tool.kind==CursedToolItem.Kind.SPEAR;
+        return (source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)&&source.getEntity() instanceof dev.unlimitedvoid.entity.TojiEntity)&&source.getEntity() instanceof LivingEntity attacker&&source.getDirectEntity()==attacker&&attacker.distanceToSqr(target)<=4.5*4.5&&attacker.getMainHandItem().getItem() instanceof CursedToolItem tool&&tool.kind==CursedToolItem.Kind.SPEAR;
     }
     public static DamageSource meleeSource(Player player,DamageSource original){
         if(player.getMainHandItem().getItem() instanceof CursedToolItem tool&&tool.kind==CursedToolItem.Kind.SOUL&&player.hasEffect(CursedToolEffects.SOUL_SIGHT.get()))return new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SOUL_CUT),player);

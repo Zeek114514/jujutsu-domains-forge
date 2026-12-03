@@ -21,8 +21,15 @@ public final class LimitlessHands {
         for(boolean right:new boolean[]{true,false}){
             if(!right&&pose.kind()!=LimitlessKind.PURPLE)continue;float sign=right?1:-1;var stack=e.getPoseStack();stack.pushPose();
             try{
+                if(LimitlessClient.maximumPhase(mc.player.getUUID())>=0){
+                    stack.translate(.8,-.8-(1-pose.weight())*.6,-.85);
+                    stack.mulPose(Axis.XP.rotationDegrees(-60));stack.mulPose(Axis.YP.rotationDegrees(18));
+                }else if(pose.empowered()){
+                    stack.translate(right?.53:.31,right?-.65:-.48,-.70-.25*(1-pose.weight()));
+                    stack.mulPose(Axis.XP.rotationDegrees(-65));stack.mulPose(Axis.YP.rotationDegrees(right?-15:30));
+                }else {
                 stack.translate(sign*(pose.kind()==LimitlessKind.PURPLE?.55-.18*pose.progress():.65),-.65-(1-pose.weight())*.6,-.8);
-                stack.mulPose(Axis.XP.rotationDegrees(-65));stack.mulPose(Axis.YP.rotationDegrees(sign*18));rendering=true;
+                stack.mulPose(Axis.XP.rotationDegrees(-65));stack.mulPose(Axis.YP.rotationDegrees(sign*18));}rendering=true;
                 if(right)renderer.renderRightHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);else renderer.renderLeftHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
             }finally{rendering=false;stack.popPose();}
         }

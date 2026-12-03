@@ -33,6 +33,10 @@ public abstract class FugaBowPoseMixin {
         var technique=dev.unlimitedvoid.client.LimitlessClient.pose(entity.getUUID());
         if(technique!=null){
             var model=(HumanoidModel<?>)(Object)this;float w=technique.weight();
+            if(technique.empowered()){
+                model.body.yRot=-.35f*w;model.rightArm.xRot=-.9f*w;model.leftArm.xRot=-1.25f*w;
+                model.rightArm.yRot=-.25f*w;model.leftArm.yRot=.95f*w;model.rightArm.zRot=.12f*w;model.leftArm.zRot=-.12f*w;return;
+            }
             model.rightArm.xRot+=(model.head.xRot-1.5f-model.rightArm.xRot)*w;
             model.rightArm.yRot+=(-.15f-model.rightArm.yRot)*w;model.rightArm.zRot*=1-w;
             if(technique.kind()==dev.unlimitedvoid.LimitlessKind.PURPLE){

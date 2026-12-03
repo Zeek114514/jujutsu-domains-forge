@@ -34,7 +34,7 @@
 - 粒子峰值 4500；取消前仍有 2044 个粒子，取消后为 0，`FUGA_PARTICLE_CANCEL_OK`。
 - `cleanCompileJava build` 成功；生产 JAR 中不包含 `VisualTest` 类。
 - 生产 JAR SHA-256：`ea60219c2e0ef206b9d6b38c09555a1fa606ac7028dc6fef3af77725f5e70378`。
-- 演示视频：`D:/GPT DOC/2026-10-25/ni/outputs/fuga-cataclysm-preview-720p.mp4`，1280×720、216 帧、10.8 秒，编码后完整解码检查通过。
+- 此版的本地演示为 1280×720、216 帧、10.8 秒，编码后完整解码检查通过。
 - 本轮未覆盖用户现有 mods 安装包，未发布 GitHub；先提供实机预览。
 
 ## 超大火焰弓的轮廓修订
@@ -43,4 +43,4 @@
 
 连续发光的弓身与粒子火舌叠加，避免点状粒子形成“珠串”。弓臂略向侧面展开，第一人称也可读出弯曲形状。世界深度遮挡保留；单帧几何最多 4096 个四边形，并恢复渲染前的 shader、颜色、混合、深度和剔除状态。三档粒子质量均按比例保留弓身、弦、箭头和局部火流。
 
-最终证据：`build/fuga-combat-plain-shaped-bow-final/host/console.log`，实机通过，峰值 4500、取消前 1947、取消后 0；生产构建通过。对应生产包 SHA-256 为 `755295637c0a3c4c40dd7ced1509d90421fc50f16cd23d17133843f21d684e0e`。新版视频为 `D:/GPT DOC/2026-10-25/ni/outputs/fuga-large-flame-bow-preview-720p.mp4`，包含观察者近景、第一人称及爆炸远景，216 帧/10.8 秒，已完整解码检查。安装包仍未覆盖。
+当时的实机记录位于 `build/fuga-combat-plain-shaped-bow-final/host/console.log`。峰值 4500、取消前 1947、取消后 0，生产构建通过。[新版演示](images/fuga-large-flame-bow-1.12.0.mp4)包含观察者近景、第一人称及爆炸远景。
