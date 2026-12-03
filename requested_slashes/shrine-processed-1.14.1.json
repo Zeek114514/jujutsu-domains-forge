@@ -1,0 +1,52 @@
+{
+  "source_files": [
+    "launched.mp3",
+    "launched2.mp3",
+    "landed.mp3"
+  ],
+  "processing": "Strongest transient, high-pass, shortened envelope, four cut and three hit variants; no original vanilla audio.",
+  "outputs": [
+    {
+      "file": "shrine_cut_1.ogg",
+      "duration": 0.13786848072562358,
+      "decoded_peak": 0.7361717224121094,
+      "sha256": "641522478a3f1c3480e07f17ce077eeee2e3049b98448a2fa6add62b637d690e"
+    },
+    {
+      "file": "shrine_cut_2.ogg",
+      "duration": 0.13786848072562358,
+      "decoded_peak": 0.6999019384384155,
+      "sha256": "28bc13e7af3e50522080154330a4aac5be467e1674b6d09f0e62c2495f802032"
+    },
+    {
+      "file": "shrine_cut_3.ogg",
+      "duration": 0.13786848072562358,
+      "decoded_peak": 0.6820172071456909,
+      "sha256": "b34e1b1b01c0f6e2320a7a5620b0adcdad38b68cd37540e98accdf5e64e9033c"
+    },
+    {
+      "file": "shrine_cut_4.ogg",
+      "duration": 0.13786848072562358,
+      "decoded_peak": 0.6546657085418701,
+      "sha256": "31904fef29d2a2c44d7e9e7aed78a8f974be639c58dd3b321e408782e8a3b362"
+    },
+    {
+      "file": "shrine_hit_1.ogg",
+      "duration": 0.2017233560090703,
+      "decoded_peak": 0.6807437539100647,
+      "sha256": "67a1a705ee1218915ab3ddf66a9341bd99a34f8bf8de5294d698cb740d265fc9"
+    },
+    {
+      "file": "shrine_hit_2.ogg",
+      "duration": 0.2017233560090703,
+      "decoded_peak": 0.6452888250350952,
+      "sha256": "747aa34d3b18a8183e941ec486d047fdd4f0ec25fba7ba605db946475d428435"
+    },
+    {
+      "file": "shrine_hit_3.ogg",
+      "duration": 0.2017233560090703,
+      "decoded_peak": 0.6844989657402039,
+      "sha256": "d031a5e51803dc9492f02992dd002931bb466e04e5afecb77e04170c46792fc4"
+    }
+  ]
+}

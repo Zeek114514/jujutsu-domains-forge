@@ -27,28 +27,88 @@ public final class LimitlessService {
         public State(UUID id,UUID owner,LimitlessKind kind,Vec3 position,Vec3 direction,int phase,int charge,long start,long phaseStart){this(id,owner,kind,position,direction,phase,charge,start,phaseStart,0);}
     }
     public static int activeCount(){return CASTS.size();}
+    public static boolean hasActive(UUID owner){return CASTS.values().stream().anyMatch(c->c.owner.equals(owner));}
     public static void nullify(UUID owner){CASTS.values().removeIf(c->c.owner.equals(owner)&&c.phase!=PurpleDetonation.BLAST);}
-    public static boolean casting(UUID owner){return CASTS.values().stream().anyMatch(c->c.owner.equals(owner)&&c.phase==0);}
+    public static boolean casting(UUID owner){return CASTS.values().stream().anyMatch(c->c.owner.equals(owner)&&(c.phase==0||c.phase==Purple200.PREPARING||c.phase==Purple200.CHARGING||MaximumBlue.phase(c.phase)));}
     public static int cooldown(ServerPlayer p,LimitlessKind kind){var ready=READY.get(p.getUUID());return ready==null?0:Math.max(0,ready[kind.ordinal()]-p.server.getTickCount());}
     public static void reset(ServerPlayer p){READY.remove(p.getUUID());sync(p);}
     private static boolean chanting(ServerPlayer p){return DomainService.snapshot(p).stream().anyMatch(d->d.owner().equals(p.getUUID())&&d.closing()<0&&d.age()<DomainTimeline.chant(d.kind()));}
-    public static void request(ServerPlayer p,LimitlessKind kind){
-        if(CursedToolCombat.nullified(p))return;
+    public static void request(ServerPlayer p,LimitlessKind kind){request(p,kind,false,false);}
+    private static void request(ServerPlayer p,LimitlessKind kind,boolean purpleHold,boolean blueHold){
+        if(BindingVowService.blocked(p)||CursedToolCombat.nullified(p)||CombatArtsService.amplification(p))return;
         if(!p.isAlive()||p.isSpectator()||DomainService.isCaptive(p.getUUID())||chanting(p)||FugaService.casting(p.getUUID())||casting(p.getUUID())||cooldown(p,kind)>0||CASTS.size()+NpcTechniqueService.activeCount()>=8)return;
         if(!ProgressionService.spend(p,kind.ordinal()))return;
-        var c=new Cast(p,kind);CASTS.put(c.id,c);
+        var c=new Cast(p,kind);c.vowPower=BindingVowService.consume(p,false);
+        if(purpleHold){c.purpleHeld=true;c.phase=Purple200.PREPARING;c.charge=Purple200.CHARGE;c.blastRadius=(float)Purple200.RADIUS;chargeAnchor(c,p);}
+        if(blueHold){c.blueHeld=true;c.phase=MaximumBlue.PREPARING;c.charge=MaximumBlue.CHARGE;maximumChargeAnchor(c,p);}
+        CASTS.put(c.id,c);
         READY.computeIfAbsent(p.getUUID(),id->new int[3])[kind.ordinal()]=p.server.getTickCount()+kind.cooldown;
         syncAll(p.server);
     }
-    public static void releaseBlue(ServerPlayer p){for(var c:CASTS.values())if(c.owner.equals(p.getUUID())&&c.kind==LimitlessKind.BLUE)c.held=false;}
+    public static void beginPurpleHold(ServerPlayer p){request(p,LimitlessKind.PURPLE,true,false);}
+    public static void beginBlueHold(ServerPlayer p){request(p,LimitlessKind.BLUE,false,true);}
+    private static void maximumChargeAnchor(Cast c,ServerPlayer p){
+        c.direction=p.getLookAngle();double yaw=Math.toRadians(p.getYRot());
+        c.position=MaximumBlue.chargePosition(p.getEyePosition(),c.direction,new Vec3(-Math.cos(yaw),0,-Math.sin(yaw)));
+    }
+    private static void chargeAnchor(Cast c,ServerPlayer p){c.direction=p.getLookAngle();Vec3 side=c.direction.cross(new Vec3(0,1,0)).normalize();c.position=p.getEyePosition().add(c.direction.scale(.8)).add(side.scale(.35)).add(0,-.45,0);}
+    public static void releasePurple(ServerPlayer p){for(var c:List.copyOf(CASTS.values()))if(c.owner.equals(p.getUUID())&&c.kind==LimitlessKind.PURPLE&&c.purpleHeld){
+        c.purpleHeld=false;int age=(int)(c.level.getGameTime()-c.start);
+        if(age>=Purple200.CHARGE&&c.phase==Purple200.CHARGING){c.phase=Purple200.FLYING;c.phaseStart=c.level.getGameTime();c.position=c.origin=p.getEyePosition();c.direction=p.getLookAngle();}
+        else if(c.phase==Purple200.CHARGING||c.phase==Purple200.PREPARING){c.phase=0;c.charge=c.kind.charge;c.blastRadius=0;}
+    }syncAll(p.server);}
+    public static void releaseBlue(ServerPlayer p){
+        for(var c:CASTS.values())if(c.owner.equals(p.getUUID())&&c.kind==LimitlessKind.BLUE){
+            c.held=false;if(!c.blueHeld)continue;c.blueHeld=false;
+            if(c.phase==MaximumBlue.ACTIVE){c.phase=MaximumBlue.FADING;c.phaseStart=c.level.getGameTime();c.terrain.clear();}
+            else if(c.phase==MaximumBlue.PREPARING||c.phase==MaximumBlue.CHARGING){c.phase=0;c.charge=c.kind.charge;c.phaseStart=c.level.getGameTime();}
+        }syncAll(p.server);
+    }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e){
-        if(e.phase!=TickEvent.Phase.END)return;var server=ServerLifecycleHooks.getCurrentServer();if(server==null)return;
+        if(e.phase!=TickEvent.Phase.END)return;var server=ServerLifecycleHooks.getCurrentServer();if(server==null)return;int terrainBudget=512;
         // Pair consumption can remove another cast or add the fused cast during this tick.
         for(var c:List.copyOf(CASTS.values())){
             if(!CASTS.containsKey(c.id))continue;var p=server.getPlayerList().getPlayer(c.owner);
-            if(p==null||(!p.isAlive()||p.isSpectator())&&c.phase!=PurpleDetonation.BLAST||p.serverLevel()!=c.level||DomainService.isCaptive(c.owner)||c.phase==0&&chanting(p)){CASTS.remove(c.id);continue;}
+            if(p==null||(!p.isAlive()||p.isSpectator())&&c.phase!=PurpleDetonation.BLAST||p.serverLevel()!=c.level||DomainService.isCaptive(c.owner)||(c.phase==0||c.phase==Purple200.PREPARING||c.phase==Purple200.CHARGING||MaximumBlue.phase(c.phase))&&chanting(p)){CASTS.remove(c.id);continue;}
             long now=c.level.getGameTime();int age=(int)(now-c.start);
-            if(c.phase==0){
+            if(MaximumBlue.phase(c.phase)){
+                if(c.phase==MaximumBlue.PREPARING||c.phase==MaximumBlue.CHARGING){
+                    maximumChargeAnchor(c,p);
+                    if(age>=MaximumBlue.DECIDE)c.phase=MaximumBlue.CHARGING;
+                    if(age>=MaximumBlue.CHARGE){
+                        c.phase=MaximumBlue.ACTIVE;c.phaseStart=now;c.safeOrigin=p.position();
+                        c.origin=p.getEyePosition();
+                    }
+                }else if(c.phase==MaximumBlue.ACTIVE){
+                    if(now-c.phaseStart>=MaximumBlue.DURATION){c.phase=MaximumBlue.FADING;c.phaseStart=now;c.terrain.clear();}
+                    else{
+                        float unfold=LimitlessKind.smooth((now-c.phaseStart)/12f);double yaw=Math.toRadians(p.getYRot());
+                        Vec3 hand=MaximumBlue.chargePosition(p.getEyePosition(),p.getLookAngle(),new Vec3(-Math.cos(yaw),0,-Math.sin(yaw)));
+                        Vec3 from=c.position,desired=hand.lerp(p.getEyePosition().add(p.getLookAngle().scale(MaximumBlue.DISTANCE)),unfold);
+                        Vec3 to=c.terrain.size()>4096?from:MaximumBlue.advance(from,desired);c.direction=p.getLookAngle();
+                        if(c.level.hasChunkAt(BlockPos.containing(to))){
+                            c.position=to;maximumAttract(c,p,from,to,(int)(now-c.phaseStart));
+                            if(DomainConfig.LIMITLESS_TERRAIN.get())queueMaximumTerrain(c,p,from,to);else c.terrain.clear();
+                            terrainBudget-=cutTerrain(c,p,Math.min(128,terrainBudget));
+                        }
+                    }
+                }else if(now-c.phaseStart>=MaximumBlue.FADE)CASTS.remove(c.id);
+            }else if(c.phase==Purple200.PREPARING){
+                chargeAnchor(c,p);if(age>=8)c.phase=Purple200.CHARGING;
+            }else if(c.phase==Purple200.CHARGING){
+                chargeAnchor(c,p);
+                if(age>=Purple200.CHARGE+600){CASTS.remove(c.id);continue;}
+            }else if(c.phase==Purple200.FLYING){
+                if(c.terrain.isEmpty()){
+                    if(c.travel>=Purple200.RANGE){c.phase=Purple200.FADING;c.phaseStart=now;continue;}
+                    Vec3 from=c.position,to=from.add(c.direction.scale(Math.min(Purple200.SPEED,Purple200.RANGE-c.travel)));
+                    if(!c.level.hasChunkAt(BlockPos.containing(to))){c.phase=Purple200.FADING;c.phaseStart=now;continue;}
+                    empoweredSweep(c,p,from,to);if(DomainConfig.PURPLE_200_TERRAIN.get())queueTerrain(c,from,to);
+                    c.travel+=from.distanceTo(to);c.position=to;
+                }
+                terrainBudget-=cutTerrain(c,p,Math.min(128,terrainBudget));
+            }else if(c.phase==Purple200.FADING){if(now-c.phaseStart>=16)CASTS.remove(c.id);
+            }else if(c.phase==0){
                 c.direction=p.getLookAngle();c.position=p.getEyePosition().add(c.direction.scale(3));
                 int required=c.kind==LimitlessKind.BLUE&&c.held?40:c.kind.charge;
                 if(age>=required){
@@ -107,7 +167,7 @@ public final class LimitlessService {
             if(other==incoming||!other.owner.equals(incoming.owner)||other.level!=incoming.level||other.kind==incoming.kind||other.kind==LimitlessKind.PURPLE||other.phase!=1&&other.phase!=PurpleDetonation.AIR)continue;
             if(!PurpleDetonation.touches(from,to,other.position)||other.position.distanceToSqr(incoming.origin)<36||!airborne(other,other.position))continue;
             var purple=new Cast(p,LimitlessKind.PURPLE);purple.phase=PurpleDetonation.GROWING;purple.phaseStart=now;
-            purple.position=purple.origin=other.position;purple.direction=incoming.direction;
+            purple.vowPower=Math.max(incoming.vowPower,other.vowPower);purple.position=purple.origin=other.position;purple.direction=incoming.direction;
             purple.blastRadius=DomainConfig.PURPLE_BLAST_RADIUS.get().floatValue();purple.blastDamage=DomainConfig.PURPLE_BLAST_DAMAGE.get();purple.backlash=DomainConfig.PURPLE_BACKLASH.get();
             CASTS.remove(incoming.id);CASTS.remove(other.id);CASTS.put(purple.id,purple);
             int[] ready=READY.computeIfAbsent(p.getUUID(),id->new int[3]);ready[2]=Math.max(ready[2],p.server.getTickCount()+LimitlessKind.PURPLE.cooldown);
@@ -130,7 +190,7 @@ public final class LimitlessService {
             if(c.level.clip(new ClipContext(c.position,target.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()!=HitResult.Type.MISS)continue;
             c.struck.add(target.getUUID());float amount=PurpleDetonation.damage(distance,c.blastRadius,c.blastDamage);
             if(target==p)amount*=c.backlash;
-            if(amount>0){target.hurt(source(c,p),amount);Vec3 away=point.subtract(c.position).normalize();target.setDeltaMovement(away.scale(target==p?.35:1.5).add(0,.3,0));target.hurtMarked=true;}
+            if(amount>0){target.hurt(source(c,p),amount*(target==p?1:c.vowPower));Vec3 away=point.subtract(c.position).normalize();target.setDeltaMovement(away.scale(target==p?.35:1.5).add(0,.3,0));target.hurtMarked=true;}
         }
         if(DomainConfig.LIMITLESS_TERRAIN.get())blastBlocks(c,p,front,age);
     }
@@ -141,6 +201,7 @@ public final class LimitlessService {
             var pos=BlockPos.containing(c.position.add(Math.cos(a)*h*r,y*r,Math.sin(a)*h*r));
             if(!c.level.hasChunkAt(pos))continue;var state=c.level.getBlockState(pos);
             if(state.isAir()||!state.getFluidState().isEmpty()||state.hasBlockEntity()||state.getDestroySpeed(c.level,pos)<0||!p.mayBuild()||!c.level.mayInteract(p,pos))continue;
+            if(c.kind==LimitlessKind.BLUE&&MaximumBlue.phase(c.phase)&&maximumProtected(c,p,Vec3.atCenterOf(pos)))continue;
             if(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(c.level,pos,state,p)))continue;
             if(c.level.destroyBlock(pos,false,p))broken++;
         }
@@ -153,13 +214,40 @@ public final class LimitlessService {
         for(var t:targets(c,p,radius)){
             if(scanned++>=128)break;Vec3 delta=c.position.subtract(t.getBoundingBox().getCenter());double distance=delta.length();if(distance>radius)continue;
             double force=MahoragaService.force(t,dev.unlimitedvoid.MahoragaRules.Kind.BLUE);if(delta.lengthSqr()>.01&&force>0){Vec3 velocity=t.getDeltaMovement().scale(1-.35*force).add(delta.normalize().scale((.12+.28*(1-distance/radius))*force));t.setDeltaMovement(velocity);t.hurtMarked=true;}
-            if(age%10==0)t.hurt(source(c,p),(float)(c.kind.damage+2*LimitlessKind.power(c.charge)));
+            if(age%10==0)t.hurt(source(c,p),(float)(c.kind.damage+2*LimitlessKind.power(c.charge))*c.vowPower);
+        }
+    }
+    private static boolean maximumProtected(Cast c,ServerPlayer p,Vec3 point){
+        return MaximumBlue.protectedPoint(point,p.position())||MaximumBlue.protectedPoint(point,c.safeOrigin);
+    }
+    private static void maximumAttract(Cast c,ServerPlayer p,Vec3 from,Vec3 to,int age){
+        var targets=c.level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,new AABB(from,to).inflate(MaximumBlue.PULL_RADIUS),
+                t->t!=p&&!t.isRemoved()&&(t instanceof LivingEntity l?eligible(c,p,l):t instanceof net.minecraft.world.entity.item.ItemEntity||t instanceof net.minecraft.world.entity.item.FallingBlockEntity));
+        int count=Math.min(256,targets.size()),offset=targets.isEmpty()?0:Math.floorMod((age%10==0?age/10:age)*256,targets.size());
+        for(int i=0;i<count;i++){
+            var t=targets.get((offset+i)%targets.size());Vec3 point=t.getBoundingBox().getCenter(),nearest=PurpleDetonation.closest(from,to,point);
+            if(point.distanceToSqr(nearest)>MaximumBlue.PULL_RADIUS*MaximumBlue.PULL_RADIUS||maximumProtected(c,p,point))continue;
+            Vec3 delta=to.subtract(point);double distance=delta.length();
+            double force=t instanceof LivingEntity l?MahoragaService.force(l,MahoragaRules.Kind.BLUE):1;
+            if(distance>.05&&force>0){t.setDeltaMovement(t.getDeltaMovement().scale(.55).add(delta.normalize().scale((.25+.65*Math.max(0,1-distance/MaximumBlue.PULL_RADIUS))*force)));t.hurtMarked=true;}
+            if(t instanceof LivingEntity living&&age%10==0&&point.distanceToSqr(nearest)<=MaximumBlue.RADIUS*MaximumBlue.RADIUS)living.hurt(source(c,p),MaximumBlue.DAMAGE*c.vowPower);
+        }
+    }
+    private static void queueMaximumTerrain(Cast c,ServerPlayer p,Vec3 from,Vec3 to){
+        var box=new AABB(from,to).inflate(MaximumBlue.RADIUS);
+        for(var pos:BlockPos.betweenClosed(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))){
+            if(c.terrain.size()>=8192||c.terrainSeen.size()>=65536)return;
+            if(pos.getY()<c.level.getMinBuildHeight()||pos.getY()>=c.level.getMaxBuildHeight()||!c.level.hasChunkAt(pos))continue;
+            Vec3 point=Vec3.atCenterOf(pos);
+            if(maximumProtected(c,p,point)||PurpleDetonation.closest(from,to,point).distanceToSqr(point)>MaximumBlue.RADIUS*MaximumBlue.RADIUS||c.terrainSeen.contains(pos.asLong()))continue;
+            if(c.level.getBlockState(pos).isAir())continue;
+            c.terrainSeen.add(pos.asLong());c.terrain.addLast(pos.immutable());
         }
     }
     private static void repel(Cast c,ServerPlayer p){int scanned=0;
         for(var t:targets(c,p,c.kind.radius)){
             if(scanned++>=128)break;Vec3 delta=t.getBoundingBox().getCenter().subtract(c.position);double distance=delta.length();if(distance>c.kind.radius)continue;
-            t.hurt(source(c,p),(float)(c.kind.damage*(1-.45*distance/c.kind.radius)));
+            t.hurt(source(c,p),(float)(c.kind.damage*(1-.45*distance/c.kind.radius))*c.vowPower);
             Vec3 away=distance<.05?c.direction:delta.normalize();away=away.add(c.direction.scale(.8)).normalize();double force=MahoragaService.force(t,dev.unlimitedvoid.MahoragaRules.Kind.RED);if(force>0){t.setDeltaMovement(away.scale(2.4).add(0,.65,0).scale(force));t.hurtMarked=true;}
         }
     }
@@ -167,8 +255,29 @@ public final class LimitlessService {
         int scanned=0;for(var t:c.level.getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(c.kind.radius),t->eligible(c,p,t)&&!c.struck.contains(t.getUUID()))){
             if(scanned++>=128||c.struck.size()>=512)break;
             Vec3 point=t.getBoundingBox().getCenter(),line=to.subtract(from);double q=line.lengthSqr()<.001?0:Math.max(0,Math.min(1,point.subtract(from).dot(line)/line.lengthSqr()));
-            if(point.distanceToSqr(from.add(line.scale(q)))<=c.kind.radius*c.kind.radius){c.struck.add(t.getUUID());t.hurt(source(c,p),(float)c.kind.damage);}
+            if(point.distanceToSqr(from.add(line.scale(q)))<=c.kind.radius*c.kind.radius){c.struck.add(t.getUUID());t.hurt(source(c,p),(float)c.kind.damage*c.vowPower);}
         }
+    }
+    private static void empoweredSweep(Cast c,ServerPlayer p,Vec3 from,Vec3 to){int scanned=0;
+        for(var target:c.level.getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(Purple200.RADIUS),e->eligible(c,p,e)&&!c.struck.contains(e.getUUID()))){
+            if(scanned++>=128||c.struck.size()>=512)break;
+            if(PurpleDetonation.closest(from,to,target.getBoundingBox().getCenter()).distanceToSqr(target.getBoundingBox().getCenter())<=Purple200.RADIUS*Purple200.RADIUS){c.struck.add(target.getUUID());target.hurt(source(c,p),(float)Purple200.DAMAGE*c.vowPower);}
+        }
+    }
+    private static void queueTerrain(Cast c,Vec3 from,Vec3 to){
+        var box=new AABB(from,to).inflate(Purple200.RADIUS);for(var pos:BlockPos.betweenClosed(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))){
+            if(c.terrainSeen.size()>=65536)return;if(!c.level.hasChunkAt(pos)||pos.getY()<c.level.getMinBuildHeight()||pos.getY()>=c.level.getMaxBuildHeight())continue;
+            if(PurpleDetonation.closest(from,to,Vec3.atCenterOf(pos)).distanceToSqr(Vec3.atCenterOf(pos))>Purple200.RADIUS*Purple200.RADIUS||!c.terrainSeen.add(pos.asLong()))continue;
+            c.terrain.addLast(pos.immutable());
+        }
+    }
+    private static int cutTerrain(Cast c,ServerPlayer p,int budget){int broken=0,checked=0;
+        if(budget<=0)return 0;while(!c.terrain.isEmpty()&&checked++<4096&&broken<budget){var pos=c.terrain.removeFirst();if(!c.level.hasChunkAt(pos))continue;var state=c.level.getBlockState(pos);
+            if(state.isAir()||!state.getFluidState().isEmpty()||state.hasBlockEntity()||state.getDestroySpeed(c.level,pos)<0||!p.mayBuild()||!c.level.mayInteract(p,pos))continue;
+            if(c.kind==LimitlessKind.BLUE&&MaximumBlue.phase(c.phase)&&maximumProtected(c,p,Vec3.atCenterOf(pos)))continue;
+            if(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(c.level,pos,state,p)))continue;
+            if(c.level.destroyBlock(pos,false,p))broken++;
+        }return broken;
     }
     private static void breakBlocks(Cast c,ServerPlayer p,Vec3 center){
         int checked=0,broken=0;var base=BlockPos.containing(center);
@@ -191,7 +300,7 @@ public final class LimitlessService {
     @SubscribeEvent public static void stop(ServerStoppingEvent e){CASTS.clear();READY.clear();}
     private static final class Cast {
         final UUID id=UUID.randomUUID(),owner;final ServerLevel level;final LimitlessKind kind;final long start;final Set<UUID> struck=new HashSet<>();
-        long phaseStart;Vec3 position,direction,origin;int phase,charge;double travel,blastDamage,backlash;float blastRadius;boolean held=true,impacted;
-        Cast(ServerPlayer p,LimitlessKind kind){owner=p.getUUID();level=p.serverLevel();this.kind=kind;start=phaseStart=level.getGameTime();position=origin=p.getEyePosition();direction=p.getLookAngle();charge=kind.charge;}
+        float vowPower=1;long phaseStart;Vec3 position,direction,origin,safeOrigin;int phase,charge;double travel,blastDamage,backlash;float blastRadius;boolean held=true,impacted,purpleHeld,blueHeld;final ArrayDeque<BlockPos> terrain=new ArrayDeque<>();final it.unimi.dsi.fastutil.longs.LongOpenHashSet terrainSeen=new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        Cast(ServerPlayer p,LimitlessKind kind){owner=p.getUUID();level=p.serverLevel();this.kind=kind;start=phaseStart=level.getGameTime();safeOrigin=p.position();position=origin=p.getEyePosition();direction=p.getLookAngle();charge=kind.charge;}
     }
 }

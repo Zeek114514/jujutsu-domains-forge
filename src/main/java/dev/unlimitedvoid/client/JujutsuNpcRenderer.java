@@ -22,6 +22,13 @@ public final class JujutsuNpcRenderer extends HumanoidMobRenderer<JujutsuNpc,Pla
             body.zRot=0;head.zRot=0;
             // Restore pivots before each frame; animated poses must not accumulate offsets.
             rightArm.x=-5;leftArm.x=5;rightArm.z=0;leftArm.z=0;rightLeg.z=0;leftLeg.z=0;
+            float resortAge=npc.isGojo()?LimitlessClient.lastResortAge(npc.getUUID(),age-npc.tickCount):-1;
+            if(resortAge>=0){
+                var r=LastResortMotion.arm(resortAge,true);var l=LastResortMotion.arm(resortAge,false);
+                rightArm.xRot=r.x();rightArm.yRot=r.y();rightArm.zRot=.6f*(1-LastResortMotion.merge(resortAge));leftArm.xRot=l.x();leftArm.yRot=l.y();leftArm.zRot=-rightArm.zRot;
+                body.xRot=0;body.yRot=0;head.xRot=-.08f;leftLeg.xRot=.10f;rightLeg.xRot=-.10f;leftLeg.zRot=-.06f;rightLeg.zRot=.06f;
+                copyLayers();return;
+            }
             if(npc.staggered()){
                 float t=npc.staggerAge(age-npc.tickCount);float w=(float)Math.sin(Math.PI*Math.min(1,t/Math.max(1,npc.staggerLength())));
                 body.xRot=-.22f*w;body.zRot=.12f*w;head.xRot-=.18f*w;rightArm.xRot=-.6f*w;leftArm.xRot=-.6f*w;

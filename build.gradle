@@ -1,7 +1,7 @@
 plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
-version = '1.12.1'
+version = '1.26.0'
 group = 'dev.unlimitedvoid'
 base { archivesName = 'unlimited-void-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -100,3 +100,11 @@ tasks.register('validateProgression', JavaExec) {
     jvmArgs '-Djava.awt.headless=true'
 }
 tasks.named('check') { dependsOn 'validateProgression' }
+
+tasks.register('validateShrineSlashField', JavaExec) {
+    dependsOn 'classes', 'validationClasses'
+    classpath = sourceSets.validation.runtimeClasspath
+    mainClass = 'dev.unlimitedvoid.ShrineSlashFieldCheck'
+    jvmArgs '-Djava.awt.headless=true'
+}
+tasks.named('check') { dependsOn 'validateShrineSlashField' }

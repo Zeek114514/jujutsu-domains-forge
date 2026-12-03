@@ -22,7 +22,7 @@ public final class ShrineEntityRenderer extends EntityRenderer<ShrineEntity> {
         poses.popPose();
     }
     @Mod.EventBusSubscriber(modid=UnlimitedVoid.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Registration {
+    public static final class ShrineEntityRendererRegistration {
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){event.registerEntityRenderer(DomainEntities.SHRINE.get(),ShrineEntityRenderer::new);}
     }
 }

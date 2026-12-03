@@ -14,8 +14,13 @@ public final class UnlimitedVoid {
         DomainItems.ITEMS.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         CursedToolEffects.EFFECTS.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         DomainItems.TABS.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
+        SukunaFingerLoot.TYPES.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
+        dev.unlimitedvoid.network.TechniqueLoadoutNetwork.register();
+        dev.unlimitedvoid.network.WorldSlashNetwork.register();
+        dev.unlimitedvoid.network.CombatArtsNetwork.register();
         dev.unlimitedvoid.network.NpcControlNetwork.register();
         dev.unlimitedvoid.network.ProgressionNetwork.register();
+        dev.unlimitedvoid.network.MissionNetwork.register();
         DomainNetwork.register();
         dev.unlimitedvoid.network.LimitlessNetwork.register();
     }

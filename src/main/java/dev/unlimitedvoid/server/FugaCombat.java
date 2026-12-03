@@ -17,6 +17,9 @@ public final class FugaCombat {
     private static final ResourceKey<DamageType> FIRE=ResourceKey.create(Registries.DAMAGE_TYPE,new ResourceLocation(UnlimitedVoid.ID,"fuga"));
     private FugaCombat(){}
     public static int pulse(LivingEntity caster,Vec3 origin,Vec3 impact,float burst,DomainService.FugaDust dust,Set<UUID> struck){
+        return pulse(caster,origin,impact,burst,dust,struck,1);
+    }
+    public static int pulse(LivingEntity caster,Vec3 origin,Vec3 impact,float burst,DomainService.FugaDust dust,Set<UUID> struck,float vowPower){
         if(!DomainConfig.FUGA_COMBAT.get()||!FugaCombatRules.hitWindow(burst)||struck.size()>=FugaCombatRules.TARGET_LIMIT)return 0;
         var level=(net.minecraft.server.level.ServerLevel)caster.level();double radius=dust==null?DomainConfig.FUGA_RADIUS.get():dust.radius();
         double front=FugaCombatRules.front(burst,radius);if(front<=0)return 0;
@@ -35,7 +38,7 @@ public final class FugaCombat {
             if(dust!=null && (point.distanceToSqr(dust.center())>dust.radius()*dust.radius()||DomainService.fugaContested(dust.owner(),point)))continue;
             if(dust==null && level.clip(new ClipContext(impact.add(0,.25,0),target.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,caster)).getType()!=HitResult.Type.MISS)continue;
             struck.add(target.getUUID());count++;
-            float amount=FugaCombatRules.damage(distance,radius,maximum)*(caster instanceof dev.unlimitedvoid.entity.JujutsuNpc n?n.attackScale():1);
+            float amount=FugaCombatRules.damage(distance,radius,maximum)*vowPower*(caster instanceof dev.unlimitedvoid.entity.JujutsuNpc n?n.attackScale():1);
             if(amount>0&&target.hurt(source,amount)&&target.isAlive())target.setSecondsOnFire(dust==null?4:8);
         }
         return count;

@@ -1,15 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "BBB",
-    "S S"
+    "EEE",
+    "BNB",
+    "EEE"
   ],
   "key": {
     "B": {
       "item": "minecraft:black_wool"
     },
-    "S": {
-      "item": "minecraft:string"
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
     }
   },
   "result": {

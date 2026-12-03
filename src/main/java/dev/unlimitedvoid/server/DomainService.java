@@ -66,6 +66,7 @@ public final class DomainService {
 
     private DomainService() {}
 
+    public static boolean ownsDomain(LivingEntity e){return DOMAINS.containsKey(e.getUUID());}
     public static int cooldown(ServerPlayer player) {
         return Math.max(0,READY_AT.getOrDefault(player.getUUID(),0)-player.getServer().getTickCount());
     }
@@ -75,11 +76,11 @@ public final class DomainService {
         Integer prior=LAST_RESET.put(player.getUUID(),now);
         if(prior!=null && now-prior<4) return;
         READY_AT.remove(player.getUUID());
-        LimitlessService.reset(player);
+        LimitlessService.reset(player);FugaService.resetCooldown(player);player.getPersistentData().remove("uv_player_slash_z");player.getPersistentData().remove("uv_player_slash_x");player.getPersistentData().remove("uv_player_mahoraga_ready");
         player.displayClientMessage(Component.translatable("message.unlimitedvoid.reset"),true);
         DomainNetwork.sync(player);
     }
-    public static float barrierIntegrity(UUID owner) { return BARRIER_HP.getOrDefault(owner,100f)/100f; }
+    public static float barrierIntegrity(UUID owner) { var d=DOMAINS.get(owner);return BARRIER_HP.getOrDefault(owner,100f)/(100f*(d==null?1:d.vowPower)); }
     public static void nullify(UUID caster){
         for(var d:List.copyOf(DOMAINS.values()))if(d.casterId.equals(caster)&&d.closingAt<0){dismiss(d.owner);syncAll(d.level.getServer());}
     }
@@ -178,6 +179,7 @@ public final class DomainService {
         return false;
     }
 
+    public static void selectLoadout(ServerPlayer player,DomainKind kind){if(!ownsDomain(player)){SELECTED.put(player.getUUID(),kind);DomainNetwork.sync(player);}}
     public static DomainKind selection(ServerPlayer player) { return SELECTED.getOrDefault(player.getUUID(), DomainKind.VOID); }
     public static void cycle(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || isCaptive(player.getUUID())) return;
@@ -195,7 +197,7 @@ public final class DomainService {
 
     /** Empty activation packets cannot provide positions, damage, radius, or duration. */
     public static void toggle(ServerPlayer player) {
-        if(CursedToolCombat.nullified(player))return;
+        if(WorldSlashService.preparing(player)||BindingVowService.blocked(player)||CursedToolCombat.nullified(player)||CombatArtsService.amplification(player))return;
         MinecraftServer server = player.getServer();
         if (server == null || !player.isAlive() || player.isSpectator()) return;
         int now = server.getTickCount();
@@ -234,8 +236,8 @@ public final class DomainService {
         if(!ProgressionService.spend(player,kind==DomainKind.VOID?4:5))return;
         DOMAINS.put(id, new Domain(id, id, false, player.serverLevel(), center, axis, now, kind, kind==DomainKind.SHRINE ? DomainConfig.SHRINE_RADIUS.get() : 16));
         READY_AT.put(id, now + COOLDOWN);
-        DomainNetwork.announceExpansion(player,kind,center,kind==DomainKind.SHRINE?DomainConfig.SHRINE_RADIUS.get():16);
-        NpcDomainService.respond(player.serverLevel(),kind,center,kind==DomainKind.SHRINE?DomainConfig.SHRINE_RADIUS.get():16);
+        DomainNetwork.announceExpansion(player,kind,center,DOMAINS.get(id).maxRadius);
+        NpcDomainService.respond(player.serverLevel(),kind,center,DOMAINS.get(id).maxRadius);
         player.displayClientMessage(Component.translatable("message.unlimitedvoid.expand_kind", Component.translatable(kind.translation)), true);
         syncAll(server);
     }
@@ -249,19 +251,22 @@ public final class DomainService {
     public static void dismissNpc(dev.unlimitedvoid.entity.JujutsuNpc npc){var d=DOMAINS.get(npc.getUUID());if(d!=null&&d.npc)dismiss(d.owner);}
     /** Reserve the family slot before broadcasting; recursive counter-expansions see this reservation. */
     public static boolean expandNpc(dev.unlimitedvoid.entity.JujutsuNpc npc,boolean counter){
-        if(CursedToolCombat.nullified(npc))return false;
-        if(!NpcControlService.canFight(npc)||!(npc.level() instanceof ServerLevel level)||!npc.isAlive()||npc.isNoAi()||isCaptive(npc.getUUID())||(!counter&&!npc.domainReady())||DOMAINS.containsKey(npc.getUUID())||DOMAINS.size()>=MAX_DOMAINS)return false;
+        if(BindingVowService.blocked(npc)||CursedToolCombat.nullified(npc))return false;
+        if(CombatArtsService.amplification(npc)||!NpcControlService.canFight(npc)||!(npc.level() instanceof ServerLevel level)||!npc.isAlive()||npc.isNoAi()||isCaptive(npc.getUUID())||(!counter&&!npc.domainReady())||DOMAINS.containsKey(npc.getUUID())||DOMAINS.size()>=MAX_DOMAINS)return false;
         DomainKind kind=npc.isGojo()?DomainKind.VOID:DomainKind.SHRINE;
         if(npcFamilyDomain(level,kind))return false;
         Vec3 center=npc.position().add(0,1,0),axis=npc.getLookAngle().add(0,.12,0).normalize();
         if(kind==DomainKind.SHRINE){var ground=ShrinePlacement.center(level,center);if(ground.isEmpty())return false;center=ground.get();}
+        BindingVowService.npcCompact(npc);
         int now=level.getServer().getTickCount();float radius=kind==DomainKind.SHRINE?DomainConfig.SHRINE_RADIUS.get():16;
         DOMAINS.put(npc.getUUID(),new Domain(npc.getUUID(),npc.getUUID(),false,level,center,axis,now,kind,radius));npc.domainUsed();npc.cancelMahoragaPose();npc.cancelPunch();NpcTechniqueService.cancel(npc);FugaService.cancel(npc.getUUID());npc.getNavigation().stop();npc.setDeltaMovement(Vec3.ZERO);
-        DomainNetwork.announceExpansion(level,npc.getUUID(),kind,center,radius);
+        radius=DOMAINS.get(npc.getUUID()).maxRadius;DomainNetwork.announceExpansion(level,npc.getUUID(),kind,center,radius);
         dev.unlimitedvoid.server.NpcDomainService.respond(level,kind,center,radius);
         syncAll(level.getServer());return true;
     }
 
+    public static void releaseDefense(UUID id){release(id);}
+    public static boolean enemyField(LivingEntity entity){int now=entity.level().getServer().getTickCount();return DOMAINS.values().stream().anyMatch(d->d.level==entity.level()&&d.active(now)&&caster(d)!=null&&eligible(entity,caster(d))&&entity.position().distanceToSqr(d.center)<d.radius(now)*d.radius(now));}
     private static boolean voidMobile(LivingEntity target){return target instanceof dev.unlimitedvoid.entity.JujutsuNpc npc&&!npc.isGojo();}
     public static boolean isCaptive(UUID id) { return CAPTIVES.containsKey(id); }
     public static int activeCount() { return DOMAINS.size(); }
@@ -275,7 +280,7 @@ public final class DomainService {
         return DOMAINS.values().stream()
                 .filter(d -> d.level == player.serverLevel() && d.center.distanceToSqr(player.position()) < (d.maxRadius+160) * (d.maxRadius+160))
                 .map(d -> new DomainState(d.owner, d.center, d.axis, d.radius(now),
-                        Math.max(0, now - d.startedAt), Math.max(0, d.total() - (now - d.startedAt)), d.kind, d.maxRadius, barrierIntegrity(d.owner),d.closingAt<0?-1:now-d.closingAt))
+                        Math.max(0, now - d.startedAt), Math.max(0, d.total() - (now - d.startedAt)), d.kind, d.maxRadius, barrierIntegrity(d.owner),d.closingAt<0?-1:now-d.closingAt,d.slashSpeed,d.focus==null?-1:d.level.getEntity(d.focus)==null?-1:d.level.getEntity(d.focus).getId(),d.focusMultiplier))
                 .toList();
     }
 
@@ -295,7 +300,7 @@ public final class DomainService {
                 continue;
             }
             if(d.kind==DomainKind.VOID && !d.sealAdded && age>=DomainTimeline.chant(d.kind)+45){
-                ClosedBarrier.add(d.owner,d.level,d.center);BARRIER_HP.put(d.owner,100f);d.sealAdded=true;
+                ClosedBarrier.add(d.owner,d.level,d.center,d.maxRadius);BARRIER_HP.put(d.owner,100f*d.vowPower);d.sealAdded=true;
             }
             if(d.kind==DomainKind.SHRINE && age>=DomainTimeline.formationStart(d.kind)) {
                 if(ShrineStructures.get(d.owner)==null)ShrineStructures.spawn(d.owner,d.level,d.center,d.axis);
@@ -320,7 +325,7 @@ public final class DomainService {
         for (UUID id : List.copyOf(CAPTIVES.keySet())) {
             Captive captive = CAPTIVES.get(id);
             Domain domain = DOMAINS.get(captive.owner);
-            if (captive.entity instanceof dev.unlimitedvoid.entity.MahoragaEntity m&&m.adaptation(dev.unlimitedvoid.MahoragaRules.Kind.VOID)>=4||voidMobile(captive.entity)||domain == null || !domain.active(now) || contested(domain,captive.entity.getBoundingBox().getCenter(),now) || captive.entity.isRemoved() || !captive.entity.isAlive()
+            if (CombatArtsService.guarded(captive.entity)||captive.entity instanceof dev.unlimitedvoid.entity.MahoragaEntity m&&m.adaptation(dev.unlimitedvoid.MahoragaRules.Kind.VOID)>=4||voidMobile(captive.entity)||domain == null || !domain.active(now) || contested(domain,captive.entity.getBoundingBox().getCenter(),now) || captive.entity.isRemoved() || !captive.entity.isAlive()
                     || captive.entity.level() != domain.level) release(id);
         }
         for (Domain domain : DOMAINS.values()) {
@@ -336,6 +341,7 @@ public final class DomainService {
                 Vec3 middle = target.getBoundingBox().getCenter();
                 if (middle.distanceToSqr(domain.center) > reach * reach || contested(domain,middle,now)) continue;
                 if(target instanceof dev.unlimitedvoid.entity.MahoragaEntity m&&m.adaptation(dev.unlimitedvoid.MahoragaRules.Kind.VOID)>=4)continue;
+                if(CombatArtsService.absorb(target,1))continue;
                 if(voidMobile(target)){if(now%20==0)target.hurt(target.damageSources().indirectMagic(caster,caster),2);continue;}
                 UUID id = target.getUUID();
                 if (CAPTIVES.containsKey(id) || CAPTIVES.size() >= MAX_CAPTIVES) continue;
@@ -375,37 +381,61 @@ public final class DomainService {
         }
     }
 
-    private static void slash(Domain domain, LivingEntity caster, int now) {
-        int age=now-domain.startedAt;
-        if(!domain.active(now)) return;
-        double radius=domain.radius(now);
-        if(caster instanceof ServerPlayer player)ShrineRules.cutTerrain(domain.level,player,domain.center,radius,age,point->terrainCutAllowed(domain.level,point));
-        if(age%10!=0) return;
-        // A visual dust field accumulates even with permanent terrain destruction disabled.
-        domain.dust=Math.min(dev.unlimitedvoid.FugaCombatRules.DUST_REQUIRED,domain.dust+10);
-        AABB box=new AABB(domain.center.subtract(radius,radius,radius),domain.center.add(radius,radius,radius));
-        int hit=0,audibleHits=0;
-        for(Entity target:domain.level.getEntities((Entity)null,box,t->t!=caster && t.isAlive())) {
-            if(target.getBoundingBox().getCenter().distanceToSqr(domain.center)>radius*radius || sheltered(target,domain) || contested(domain,target.getBoundingBox().getCenter(),now) || hit>=MAX_CAPTIVES) continue;
-            if(target instanceof LivingEntity living && !(target instanceof ArmorStand)) {
-                if(!eligible(living,caster)) continue;
-                boolean cleave=ShrineRules.energy(target)>0;
-                living.hurt(ShrineRules.source(caster,cleave),(cleave ? ShrineRules.cleaveDamage(living,ShrineRules.power(caster)) : 6)*(caster instanceof dev.unlimitedvoid.entity.JujutsuNpc n?n.attackScale():1));
-            } else if(caster instanceof ServerPlayer player&&ShrineRules.nonlivingTarget(target)) ShrineRules.dismantle(target,player);
-            else continue;
-            Vec3 middle=target.getBoundingBox().getCenter();
-            if(audibleHits++<2) domain.level.playSound(null,BlockPos.containing(middle),DomainSounds.SLASH_HIT.get(),SoundSource.PLAYERS,0.45f,0.94f+domain.level.random.nextFloat()*0.12f);
-            if(hit++<32) {
-                domain.level.sendParticles(ParticleTypes.SWEEP_ATTACK,middle.x,middle.y,middle.z,1,0.2,0.4,0.2,0);
-                domain.level.sendParticles(new DustParticleOptions(new Vector3f(0.65f,0.015f,0.035f),0.8f),middle.x,middle.y,middle.z,6,0.4,0.5,0.4,0.02);
-            }
-        }
-
+    public static boolean shrineSettings(ServerPlayer p,float speed,float multiplier){
+        if(!Float.isFinite(speed)||speed<.25f||speed>4||!Float.isFinite(multiplier)||multiplier<1||multiplier>5)return false;
+        Domain d=ownedShrine(p);if(d==null)return false;d.slashSpeed=speed;d.focusMultiplier=multiplier;syncAll(p.server);return true;
+    }
+    private static Domain ownedShrine(ServerPlayer p){return DOMAINS.values().stream().filter(d->d.level==p.serverLevel()&&d.casterId.equals(p.getUUID())&&d.kind==DomainKind.SHRINE&&d.closingAt<0).findFirst().orElse(null);}
+    public static void shrineControl(ServerPlayer p,int action){
+        Domain d=ownedShrine(p);if(d==null||!p.isAlive()||p.isSpectator())return;int now=p.server.getTickCount();if(now-d.lastControl<3)return;d.lastControl=now;
+        if(action==0){
+            Vec3 from=p.getEyePosition(),to=from.add(p.getLookAngle().scale(96));var block=p.serverLevel().clip(new net.minecraft.world.level.ClipContext(from,to,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
+            var hit=net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(p.serverLevel(),p,from,block.getLocation(),new AABB(from,to).inflate(1),e->e instanceof LivingEntity living&&eligible(living,p)&&living.getBoundingBox().getCenter().distanceToSqr(d.center)<=d.maxRadius*d.maxRadius);
+            UUID selected=hit==null?null:hit.getEntity().getUUID();d.focus=Objects.equals(d.focus,selected)?null:selected;d.focusClock=0;
+        }else if(action==1)d.slashSpeed=Math.min(4,d.slashSpeed+.25f);
+        else if(action==2)d.slashSpeed=Math.max(.25f,d.slashSpeed-.25f);
+        else if(action==3)d.focusMultiplier=d.focusMultiplier>=5?1:d.focusMultiplier+1;
+        var target=d.focus==null?null:d.level.getEntity(d.focus);
+        p.displayClientMessage(Component.literal(String.format(java.util.Locale.ROOT,"御厨子 · 速度 %.2fx · 集火 %s · 倍率 %.0fx",d.slashSpeed,target==null?"无":target.getName().getString(),d.focusMultiplier)),true);syncAll(p.server);
+    }
+    private static void slash(Domain d, LivingEntity caster, int now) {
+        int age=now-d.startedAt;if(!d.active(now))return;double radius=d.radius(now);
+        if(caster instanceof ServerPlayer p)ShrineRules.cutTerrain(d.level,p,d.center,radius,age,point->terrainCutAllowed(d.level,point));
+        d.slashClock+=.35*d.slashSpeed;d.focusClock+=.35*d.slashSpeed*d.focusMultiplier;
+        int ordinary=(int)d.slashClock,focused=(int)d.focusClock;d.slashClock-=ordinary;d.focusClock-=focused;
+        if(ordinary==0&&focused==0)return;
+        if(age%10<3)d.dust=Math.min(dev.unlimitedvoid.FugaCombatRules.DUST_REQUIRED,d.dust+3);
+        Entity focus=d.focus==null?null:d.level.getEntity(d.focus);
+        if(focus==null||!focus.isAlive()||focus.getBoundingBox().getCenter().distanceToSqr(d.center)>radius*radius){d.focus=null;focus=null;}
+        if(focus!=null&&focused>0)slashTarget(d,caster,focus,now,focused,true);
+        if(ordinary==0)return;
+        var list=d.level.getEntities((Entity)null,new AABB(d.center.subtract(radius,radius,radius),d.center.add(radius,radius,radius)),e->e!=caster&&e.isAlive());
+        int size=list.size(),checks=Math.min(1024,size),hits=0,processed=0;
+        for(int i=0;i<checks&&hits<MAX_CAPTIVES;i++){
+            processed=i+1;Entity e=list.get(Math.floorMod(d.slashCursor+i,size));if(e==focus)continue;
+            if(slashTarget(d,caster,e,now,ordinary,hits<2))hits++;
+        }if(size>0)d.slashCursor=Math.floorMod(d.slashCursor+Math.max(1,processed),size);
+    }
+    private static boolean slashTarget(Domain d,LivingEntity caster,Entity target,int now,int pulses,boolean audible){
+        Vec3 middle=target.getBoundingBox().getCenter();double radius=d.radius(now);
+        if(middle.distanceToSqr(d.center)>radius*radius||sheltered(target,d)||contested(d,middle,now))return false;
+        if(target instanceof LivingEntity living&&!(target instanceof ArmorStand)){
+            if(!eligible(living,caster))return false;boolean cleave=ShrineRules.energy(target)>0;
+            float damage=(cleave?ShrineRules.cleaveDamage(living,ShrineRules.power(caster)):6)*d.vowPower*(caster instanceof dev.unlimitedvoid.entity.JujutsuNpc n?n.attackScale():1);
+            if(CombatArtsService.absorb(living,damage*(2f/7)*Math.min(8,pulses)))return false;
+            int immunity=living.invulnerableTime;living.invulnerableTime=0;
+            try{living.hurt(ShrineRules.source(caster,cleave),damage*(2f/7)*Math.min(8,pulses));}finally{living.invulnerableTime=immunity;}
+        }else if(caster instanceof ServerPlayer p&&ShrineRules.nonlivingTarget(target))ShrineRules.dismantle(target,p);else return false;
+        if(audible)d.level.playSound(null,BlockPos.containing(middle),DomainSounds.SHRINE_HIT.get(),SoundSource.PLAYERS,.24f,1.15f+d.level.random.nextFloat()*.2f);
+        // The client draws the slash field; keep server particle traffic bounded.
+        if(target.getId()%8==now%8)d.level.sendParticles(new DustParticleOptions(new Vector3f(.8f,.025f,.045f),.65f),middle.x,middle.y,middle.z,2,.2,.3,.2,.02);
+        return true;
     }
 
     private static boolean eligible(LivingEntity target, LivingEntity caster) {
         if (!target.isAlive() || target.isRemoved() || target == caster || target instanceof ArmorStand) return false;
         if (target instanceof ServerPlayer player && (player.isCreative() || player.isSpectator())) return false;
+        if(target instanceof dev.unlimitedvoid.entity.MahoragaEntity m&&m.ownerId().filter(caster.getUUID()::equals).isPresent())return false;
         if(caster instanceof dev.unlimitedvoid.entity.JujutsuNpc npc)return NpcTechniqueService.enemy(npc,target);
         if (caster.isAlliedTo(target)) return false;
         return !(target instanceof TamableAnimal tame && caster.getUUID().equals(tame.getOwnerUUID()));
@@ -593,10 +623,14 @@ public final class DomainService {
 
     private static double ShrineGeometryY(Vec3 center,int age) {return center.y-1+10.27*DomainTimeline.rise(age)+0.08;}
     private static final class Domain {
-        final UUID owner,casterId;final boolean generated,npc;final ServerLevel level;final Vec3 center,axis;final int startedAt;final DomainKind kind;final float maxRadius;
-        int closingAt=-1,dust;boolean sealAdded,lifting;
+        final UUID owner,casterId;final boolean generated,npc;final ServerLevel level;final Vec3 center,axis;final int startedAt;final DomainKind kind;final float maxRadius,vowPower;
+        int closingAt=-1,dust,slashCursor,lastControl=-100;boolean sealAdded,lifting;float slashSpeed=DomainConfig.SHRINE_SLASH_SPEED.get().floatValue(),focusMultiplier=2;UUID focus;double slashClock,focusClock;
         Domain(UUID owner,UUID casterId,boolean generated,ServerLevel level,Vec3 center,Vec3 axis,int startedAt,DomainKind kind,float maxRadius){
-            this.owner=owner;this.casterId=casterId;this.generated=generated;this.npc=level.getEntity(casterId) instanceof dev.unlimitedvoid.entity.JujutsuNpc;this.level=level;this.center=center;this.axis=axis;this.startedAt=startedAt;this.kind=kind;this.maxRadius=maxRadius;
+            this.owner=owner;this.casterId=casterId;this.generated=generated;this.npc=level.getEntity(casterId) instanceof dev.unlimitedvoid.entity.JujutsuNpc;this.level=level;this.center=center;this.axis=axis;this.startedAt=startedAt;this.kind=kind;
+            LivingEntity caster=level.getEntity(casterId) instanceof LivingEntity living?living:level.getServer().getPlayerList().getPlayer(casterId);
+            boolean compact=caster!=null&&BindingVowService.compact(caster)&&!generated;
+            this.maxRadius=maxRadius*(compact?dev.unlimitedvoid.BindingVowRules.RADIUS:1);
+            vowPower=compact?BindingVowService.consume(caster,true):1;
         }
         int total(){return DomainTimeline.formed(kind)+DURATION;}
         boolean active(int now){return closingAt<0 && now-startedAt>=DomainTimeline.formed(kind);}

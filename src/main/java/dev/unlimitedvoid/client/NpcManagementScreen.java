@@ -22,7 +22,9 @@ public final class NpcManagementScreen extends Screen {
         int row=0;for(int op=1;op<=10;op++){if(op==9)continue;int action=op;
             addRenderableWidget(Button.builder(Component.literal(labels[op-1]),b->NpcControlNetwork.request(state.entity(),action)).bounds(width/2-132+(row%3)*90,height/2-35+(row/3)*26,86,20).build());row++;
         }
-        addRenderableWidget(Button.builder(Component.literal("完成"),b->onClose()).bounds(width/2-45,height/2+65,90,20).build());
+        boolean vault=net.minecraft.client.Minecraft.getInstance().level!=null&&net.minecraft.client.Minecraft.getInstance().level.getEntity(state.entity()) instanceof dev.unlimitedvoid.entity.TojiEntity;
+        if(vault)addRenderableWidget(Button.builder(Component.translatable("button.unlimitedvoid.toji_vault"),b->NpcControlNetwork.request(state.entity(),11)).bounds(width/2-132,height/2+45,126,20).build());
+        addRenderableWidget(Button.builder(Component.literal("\u5b8c\u6210"),b->onClose()).bounds(width/2+(vault?3:-45),height/2+45,vault?126:90,20).build());
     }
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partial){
         renderBackground(g);g.fill(width/2-150,height/2-105,width/2+150,height/2+94,0xee18202c);
@@ -30,7 +32,7 @@ public final class NpcManagementScreen extends Screen {
         String[] modes={"自由行动","跟随","待命"},teams={"默认","红方","蓝方"};
         g.drawCenteredString(font,"行为："+modes[Math.max(0,Math.min(2,state.mode()))]+"  阵营："+teams[Math.max(0,Math.min(2,state.team()))],width/2,height/2-76,0xff9ed9e6);
         g.drawCenteredString(font,state.status(),width/2,height/2-61,0xffc0c8d0);
-        g.drawCenteredString(font,state.arena()?"对战中：重置可恢复开始前的状态":"对战：先给附近角色分配红蓝双方",width/2,height/2+46,0xffa6acb8);
+        g.drawCenteredString(font,state.arena()?"对战中：重置可恢复开始前的状态":"对战：先给附近角色分配红蓝双方",width/2,height/2+74,0xffa6acb8);
         super.render(g,mouseX,mouseY,partial);
     }
     @Override public boolean isPauseScreen(){return false;}

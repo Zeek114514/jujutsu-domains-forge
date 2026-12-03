@@ -1,0 +1,44 @@
+{
+  "page": "https://www.youtube.com/watch?v=2PpaHyOo4to",
+  "source": "Jump Festa 2024 stage excerpt uploaded by RuiThings",
+  "source_sha256": "f5e0e471a981135306637242457e00138519c8fba42b103e462012a62df41464",
+  "processing": "Kim Vocal 2 MDX isolation, cut narrator and crowd-only intervals, band-limit and attenuate remaining noise, preserve original pitch.",
+  "clips": [
+    {
+      "event": "purple_kyoshiki",
+      "line": "九綱、偏光、烏と声明、表裏の間",
+      "source_segments_seconds": [
+        [
+          0.12,
+          1.22
+        ],
+        [
+          1.62,
+          2.48
+        ],
+        [
+          3.12,
+          6.08
+        ]
+      ],
+      "duration_seconds": 4.92,
+      "sha256": "19aee596fa37526c015396ac5d9c3b6a16a75c36a0d6702f9d393ea5784e58ff"
+    },
+    {
+      "event": "purple_murasaki",
+      "line": "虚式・茈",
+      "source_segments_seconds": [
+        [
+          13.88,
+          14.9
+        ],
+        [
+          15.45,
+          16.67
+        ]
+      ],
+      "duration_seconds": 2.24,
+      "sha256": "0f781e711253aa7938fb5367c537c880b6b7f1f8b3163718813e988df286d5a0"
+    }
+  ]
+}

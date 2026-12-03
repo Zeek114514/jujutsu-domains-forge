@@ -2,6 +2,7 @@ package dev.unlimitedvoid.network;
 
 import dev.unlimitedvoid.UnlimitedVoid;
 import dev.unlimitedvoid.DomainKind;
+import dev.unlimitedvoid.TechniqueForm;
 import dev.unlimitedvoid.client.VoidClient;
 import dev.unlimitedvoid.server.DomainService;
 import net.minecraft.network.FriendlyByteBuf;
@@ -21,12 +22,15 @@ import java.util.UUID;
 
 /** The client requests activation only. Position, membership, damage and timing are server-owned. */
 public final class DomainNetwork {
-    private static final String VERSION = "14";
+    private static final String VERSION = "16";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(UnlimitedVoid.ID, "domain"), () -> VERSION, VERSION::equals, VERSION::equals);
 
-    public record DomainState(UUID owner, Vec3 center, Vec3 axis, float radius, int age, int remaining, DomainKind kind, float maxRadius, float integrity, int closing) {}
+    public record DomainState(UUID owner, Vec3 center, Vec3 axis, float radius, int age, int remaining, DomainKind kind, float maxRadius, float integrity, int closing,float slashSpeed,int focus,float focusMultiplier) {
+        public DomainState(UUID owner,Vec3 center,Vec3 axis,float radius,int age,int remaining,DomainKind kind,float maxRadius,float integrity,int closing){this(owner,center,axis,radius,age,remaining,kind,maxRadius,integrity,closing,1,-1,2);}
+    }
     private record NpcSlash(UUID owner,Vec3 from,Vec3 to,boolean cleave,long start) {}
+    private record ShrineControl(int action) {}
     private record Toggle() {}
     private record Cycle() {}
     private record Reset() {}
@@ -38,6 +42,7 @@ public final class DomainNetwork {
     private record Snapshot(List<DomainState> states, boolean captive, DomainKind selected, int cooldown) {}
 
     public static void register() {
+        CHANNEL.messageBuilder(ShrineControl.class,11,NetworkDirection.PLAY_TO_SERVER).encoder((m,b)->b.writeByte(m.action())).decoder(b->{int action=b.readUnsignedByte();if(action>3)throw new IllegalArgumentException("Invalid shrine control");return new ShrineControl(action);}).consumerMainThread((m,c)->{var p=c.get().getSender();if(p!=null)DomainService.shrineControl(p,m.action());}).add();
         CHANNEL.messageBuilder(NpcSlash.class,9,NetworkDirection.PLAY_TO_CLIENT)
             .encoder((m,b)->{b.writeUUID(m.owner());vector(b,m.from());vector(b,m.to());b.writeBoolean(m.cleave());b.writeLong(m.start());})
             .decoder(b->{var m=new NpcSlash(b.readUUID(),vector(b),vector(b),b.readBoolean(),b.readLong());if(!Double.isFinite(m.from().lengthSqr())||!Double.isFinite(m.to().lengthSqr())||m.from().distanceToSqr(m.to())>40*40||m.start()<0)throw new IllegalArgumentException("Invalid NPC slash");return m;})
@@ -52,7 +57,7 @@ public final class DomainNetwork {
                         ()->()->dev.unlimitedvoid.client.FugaClient.status(m.cooldown(),m.casting(),m.dust()))).add();
         CHANNEL.messageBuilder(FugaRequest.class,5,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((m,b)->{}).decoder(b->new FugaRequest())
-                .consumerMainThread((m,c)->{var p=c.get().getSender();if(p!=null)dev.unlimitedvoid.server.FugaService.request(p);}).add();
+                .consumerMainThread((m,c)->{var p=c.get().getSender();if(p!=null&&dev.unlimitedvoid.server.TechniqueLoadoutService.sukuna(p))dev.unlimitedvoid.server.FugaService.request(p);}).add();
         CHANNEL.messageBuilder(FugaEffect.class,6,NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((m,b)->{b.writeUUID(m.owner());b.writeVarInt(m.phase());vector(b,m.from());vector(b,m.to());b.writeInt(m.seed());b.writeVarInt(m.flight());b.writeLong(m.start());})
                 .decoder(b->{
@@ -68,7 +73,7 @@ public final class DomainNetwork {
                 .decoder(buffer -> new Toggle())
                 .consumerMainThread((message, context) -> {
                     ServerPlayer player = context.get().getSender();
-                    if (player != null) DomainService.toggle(player);
+                    if (player != null) dev.unlimitedvoid.server.TechniqueLoadoutService.domain(player);
                 }).add();
         CHANNEL.messageBuilder(Snapshot.class, 1, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DomainNetwork::encode)
@@ -79,7 +84,7 @@ public final class DomainNetwork {
                 .encoder((message, buffer) -> {}).decoder(buffer -> new Cycle())
                 .consumerMainThread((message, context) -> {
                     ServerPlayer player = context.get().getSender();
-                    if (player != null) DomainService.cycle(player);
+                    if (player != null) dev.unlimitedvoid.server.TechniqueLoadoutService.change(player, TechniqueForm.SELF);
                 }).add();
         CHANNEL.messageBuilder(Reset.class,3,NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message,buffer)->{}).decoder(buffer->new Reset())
@@ -120,6 +125,7 @@ public final class DomainNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new FugaEffect(owner,phase,from,to,seed,flight,start));
     }
 
+    public static void shrineControl(int action){CHANNEL.sendToServer(new ShrineControl(action));}
     public static void sync(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new Snapshot(DomainService.snapshot(player), DomainService.isCaptive(player.getUUID()), DomainService.selection(player), DomainService.cooldown(player)));
@@ -140,7 +146,7 @@ public final class DomainNetwork {
             buffer.writeEnum(state.kind());
             buffer.writeFloat(state.maxRadius());
             buffer.writeFloat(state.integrity());
-            buffer.writeInt(state.closing());
+            buffer.writeInt(state.closing());buffer.writeFloat(state.slashSpeed());buffer.writeInt(state.focus());buffer.writeFloat(state.focusMultiplier());
         }
     }
 
@@ -159,13 +165,14 @@ public final class DomainNetwork {
             int age = buffer.readVarInt(), remaining = buffer.readVarInt();
             DomainKind kind = buffer.readEnum(DomainKind.class);
             float maxRadius=buffer.readFloat(),integrity=buffer.readFloat();
-            int closing=buffer.readInt();
+            int closing=buffer.readInt();float slashSpeed=buffer.readFloat();int focus=buffer.readInt();float focusMultiplier=buffer.readFloat();
+            if(!Float.isFinite(slashSpeed)||slashSpeed<.25f||slashSpeed>4||focus< -1||!Float.isFinite(focusMultiplier)||focusMultiplier<1||focusMultiplier>5)throw new IllegalArgumentException("Invalid shrine controls");
             if (!Double.isFinite(center.lengthSqr()) || !Double.isFinite(axis.lengthSqr())
                     || !Float.isFinite(radius) || radius < 0 || radius > 200 || age < 0 || remaining < 0
                     || !Float.isFinite(maxRadius) || maxRadius<1 || maxRadius>200
                     || !Float.isFinite(integrity) || integrity<0 || integrity>1 || closing < -1 || closing > 40)
                 throw new IllegalArgumentException("Invalid domain snapshot");
-            states.add(new DomainState(owner, center, axis, radius, age, remaining, kind, maxRadius, integrity, closing));
+            states.add(new DomainState(owner, center, axis, radius, age, remaining, kind, maxRadius, integrity, closing,slashSpeed,focus,focusMultiplier));
         }
         return new Snapshot(List.copyOf(states), captive, selected, cooldown);
     }

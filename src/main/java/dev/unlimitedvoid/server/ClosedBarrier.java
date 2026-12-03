@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Physical confinement, independent of enemy paralysis and damage immunity. */
 public final class ClosedBarrier {
-    private record Seal(UUID owner, ServerLevel level, Vec3 center) {}
+    private record Seal(UUID owner, ServerLevel level, Vec3 center,double radius) {}
     private static final Map<UUID, Seal> SEALS = new LinkedHashMap<>();
     private static final Map<UUID, Member> MEMBERS = new HashMap<>();
     private static final class Member {
@@ -17,7 +17,10 @@ public final class ClosedBarrier {
         Member(UUID seal, LivingEntity entity) { this.seal=seal; this.entity=entity; this.safe=entity.position(); }
     }
     public static void add(UUID owner, ServerLevel level, Vec3 center) {
-        SEALS.put(owner, new Seal(owner, level, center));
+        add(owner,level,center,16);
+    }
+    public static void add(UUID owner,ServerLevel level,Vec3 center,double radius){
+        SEALS.put(owner, new Seal(owner, level, center,radius));
         enroll(SEALS.get(owner));
     }
     public static void remove(UUID owner) {
@@ -33,17 +36,17 @@ public final class ClosedBarrier {
         if (member==null || !entity.isAlive() || entity.isSpectator()) return false;
         Seal seal=SEALS.get(member.seal);
         if (seal==null) return false;
-        double limit=limit(entity);
+        double limit=limit(entity,seal);
         Vec3 destinationMiddle=target.add(0,entity.getBbHeight()/2.0,0);
         return destinationMiddle.distanceToSqr(seal.center)>limit*limit;
     }
-    private static double limit(LivingEntity entity) {
-        return 16-Math.max(entity.getBbWidth()/2.0,entity.getBbHeight()/2.0)-0.2;
+    private static double limit(LivingEntity entity,Seal seal) {
+        return seal.radius-Math.max(entity.getBbWidth()/2.0,entity.getBbHeight()/2.0)-0.2;
     }
     private static void enroll(Seal seal) {
-        AABB box=new AABB(seal.center.subtract(16,16,16),seal.center.add(16,16,16));
+        AABB box=new AABB(seal.center.subtract(seal.radius,seal.radius,seal.radius),seal.center.add(seal.radius,seal.radius,seal.radius));
         for (LivingEntity entity:seal.level.getEntitiesOfClass(LivingEntity.class,box)) {
-            if (entity.isAlive() && !entity.isSpectator() && entity.getBoundingBox().getCenter().distanceToSqr(seal.center)<=256) {
+            if (entity.isAlive() && !entity.isSpectator() && entity.getBoundingBox().getCenter().distanceToSqr(seal.center)<=seal.radius*seal.radius) {
                 MEMBERS.putIfAbsent(entity.getUUID(),new Member(seal.owner,entity));
             }
         }
@@ -58,7 +61,7 @@ public final class ClosedBarrier {
                 MEMBERS.remove(id); continue;
             }
             Vec3 delta=entity.getBoundingBox().getCenter().subtract(seal.center);
-            double limit=limit(entity);
+            double limit=limit(entity,seal);
             if (delta.lengthSqr()<=limit*limit) { member.safe=entity.position(); continue; }
             // Use a collision-tested projection onto the inner face. If terrain blocks
             // that correction, return to the last known position inside the seal.

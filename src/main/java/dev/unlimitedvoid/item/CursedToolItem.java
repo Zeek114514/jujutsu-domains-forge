@@ -48,10 +48,16 @@ public final class CursedToolItem extends SwordItem {
             return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);
         }
         if(kind!=Kind.SOUL||!player.isShiftKeyDown())return InteractionResultHolder.pass(player.getItemInHand(hand));
-        if(!level.isClientSide){player.addEffect(new MobEffectInstance(CursedToolEffects.SOUL_SIGHT.get(),600));player.getCooldowns().addCooldown(this,40);}
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && !dev.unlimitedvoid.server.StationMissionService.soulSense(serverPlayer, hand)) {
+            player.addEffect(new MobEffectInstance(CursedToolEffects.SOUL_SIGHT.get(),600));
+            player.getCooldowns().addCooldown(this,40);
+        }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
     }
     @Override public void inventoryTick(ItemStack stack,Level level,Entity entity,int slot,boolean selected){
+        if (!level.isClientSide && kind != Kind.CLOUD && entity instanceof net.minecraft.server.level.ServerPlayer player
+                && dev.unlimitedvoid.server.StationMissionService.expiredLoan(player, stack)) stack.setCount(0);
         if(!level.isClientSide&&selected&&kind==Kind.CLOUD&&cloudForm(stack)==2&&entity instanceof Player p&&!p.getOffhandItem().isEmpty())stack.getOrCreateTag().putInt("uv_cloud_form",0);
     }
     @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag){

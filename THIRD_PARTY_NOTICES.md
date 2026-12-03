@@ -4,6 +4,12 @@
 
 ## 角色台词与相关音效
 
+1.19.2 的两段魔虚罗召唤语音为用户提供的 AI 合成录音。伏黑宿傩 NPC 使用 `sounds/mahoraga_npc_summon.ogg`，仿宿傩玩家使用 `sounds/mahoraga_player_summon.ogg`。
+
+1.19.1 的宿傩变身台词「一秒やる、どけ」使用现有日语录音的人声分离片段。游戏资源为 `sounds/sukuna_transform_voice.ogg`。第三方录音的权利归相应权利人。[原片段](https://www.youtube.com/watch?v=Ojv7QUBQIrs)
+
+五条变身台词「大丈夫、僕最強だから」取自 TOHO animation 官方剪辑的 13.98–16.92 秒，经人声分离及基础降噪。游戏资源为 `sounds/gojo_transform_voice.ogg`。录音权利归相应权利人。[官方剪辑](https://www.youtube.com/watch?v=6ImI4mNKucs)
+
 1.3.0的术式音频曾由`tools/generate_limitless_assets.py`程序合成。1.3.1按用户要求替换为Myinstants用户上传片段，拆成苍、赫、茈各自的语音、蓄力、发射和命中事件。其来源、裁剪和哈希见[新术式音频记录](requested_limitless/README.md)；未确认通用再分发许可，不属于MIT或CC0音频。`limitless_glow.png`和原合成生成器仍为项目MIT资产。
 
 - 五条展开台词：Soundboards.gg 的 Gojo Domain Expansion 公开音频。
@@ -45,3 +51,24 @@ Minecraft 与 Forge 通过开发依赖获取，不将游戏本体或完整 Forge
 `sun_dog_servant.png` 的服装正面使用用户左图的黑色橙字上衣裁片，正脸使用用户右图的脸部裁片；其余部分为程序绘制，未展示的裤鞋按黑色处理。两张照片不属于代码MIT许可，整张原始照片未入库。1.10.8最初仅本地制作安装；现按项目所有者“更新github”的明确要求随1.11.0发布派生贴图与游戏截图。此授权不改变照片许可归属。
 
 1.10.8本地脸部修订：按用户新提供照片替换`sun_dog_servant.png`正脸；上衣继续使用此前左图。新照片同样不属于代码MIT许可，未收录整张原始照片。
+
+## 1.13.0 用户提供的甚尔皮肤
+
+`textures/entity/toji.png` 按用户指定原样使用 `531c1f92c7590064.png`，源文件与输出 SHA-256 一致，详见 `docs/supplied-skins.json`。该皮肤不属于代码 MIT 许可；本次先本地制作安装。武器库咒灵的附属模型与程序材质由本项目制作。
+
+## 1.14.0 分段五条语音
+
+200% 茈的蓄力咏唱与发射语音取自用户指定的 Jump Festa 2024 现场转载片段，经人声分离、裁剪和降噪。录音权利仍属原权利人，不纳入代码 MIT 许可。来源、时间段和哈希见
+`requested_limitless/purple200-voice.json`。
+
+1.14.1的七段御厨子专用短音效由既有 requested_slashes/launched.mp3、launched2.mp3、landed.mp3 提取瞬态、滤波和整形而来，原素材权利不变，不列为MIT原创音频。处理脚本和哈希见 tools/build_shrine_audio.py 及 requested_slashes/shrine-processed-1.14.1.json。
+
+## 1.15.0 最大功率苍分段原声
+
+最大功率苍的录音由用户提供，来源为 Voicy 的「Maximum Output Blue」。游戏片段与试听来自该录音的人声分离、滤波与裁剪，录音权利仍属原权利人。来源、处理和验证记录见[音频清单](requested_limitless/maximum-blue-prepared/manifest.json)及[制作说明](docs/MAXIMUM_BLUE_AUDIO.md)。原始录音、模型与中间分离文件保存在本地。
+
+游戏中的 `maximum_blue_charge.ogg` 和 `maximum_blue_release.ogg` 分别来自原音0–4.65秒、9.4–11.6秒。后者经用户试听明确确认，追加自适应降噪；仍可能有气流残响。末段试听为 `docs/images/maximum-blue-release-voice.mp3`。不把原始录音或派生文件声明为原创或MIT音频。
+
+## 1.16.0 黑闪与战斗反馈
+
+`sounds/black_flash.ogg` 由 `tools/build_black_flash_sound.py` 程序合成瞬态噪声和下沉低音，没有使用动漫录音或第三方声音采样，属于本项目原创资源。红黑电弧、领域展延和简易领域标记由代码绘制；新增状态图标复用项目既有的 `soul_sight.png`，未引入新第三方素材。

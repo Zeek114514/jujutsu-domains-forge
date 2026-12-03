@@ -9,7 +9,8 @@
     "LevelRendererMixin",
     "EntityRenderDispatcherMixin",
     "BlockEntityRenderDispatcherMixin",
-    "LimitlessLateRenderMixin"
+    "LimitlessLateRenderMixin",
+    "PlayerMarkingsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

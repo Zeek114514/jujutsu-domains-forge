@@ -52,16 +52,51 @@ public final class LimitlessRenderer {
         long begin=System.nanoTime();Vec3 camera=f.camera,right=f.right,up=f.up;float partial=f.partial;var effects=f.effects;
         var balls=new ArrayList<Ball>();
         for(var e:effects){
-            var s=e.state;if(s.position().distanceToSqr(camera)>256*256)continue;
+            var s=e.state;if(s.phase()==Purple200.PREPARING)continue;if(s.position().distanceToSqr(camera)>256*256)continue;
             float age=mc.level.getGameTime()+partial-s.start(),phaseAge=mc.level.getGameTime()+partial-s.phaseStart();
             Vec3 p=e.position(partial),dir=s.direction(),side=dir.cross(new Vec3(0,1,0)).normalize();if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
             Vec3 vertical=side.cross(dir).normalize();float power=LimitlessKind.smooth(age/s.kind().charge);
             float fade=s.phase()==2?(s.kind()==LimitlessKind.BLUE?1-LimitlessKind.smooth((phaseAge-68)/12):1-LimitlessKind.smooth(phaseAge/16)):1;
             float radius=s.phase()==0?.22f+.67f*power:s.kind()==LimitlessKind.PURPLE?4.5f:s.kind()==LimitlessKind.BLUE?(float)(1.2+LimitlessKind.power(s.charge())*.6):.8f;
             if(s.phase()==1&&mc.player!=null&&s.owner().equals(mc.player.getUUID()))fade*=.12f+.88f*LimitlessKind.smooth((float)(p.distanceTo(camera)/12));
-            if(s.phase()==PurpleDetonation.GROWING){
+            if(MaximumBlue.phase(s.phase())){
+                float progress=LimitlessKind.smooth(age/MaximumBlue.CHARGE);
+                if(s.phase()==MaximumBlue.PREPARING)continue;
+                boolean charging=s.phase()==MaximumBlue.CHARGING;
+                if(charging&&mc.player!=null&&s.owner().equals(mc.player.getUUID())&&mc.options.getCameraType().isFirstPerson()){
+                    p=MaximumBlue.chargePosition(camera,up.cross(right).normalize(),right);
+                }
+                float unfoldAge=s.phase()==MaximumBlue.FADING?s.phaseStart()-s.start()-MaximumBlue.CHARGE:phaseAge;
+                float size=charging?.15f+.17f*progress:.32f+2.88f*LimitlessKind.smooth(unfoldAge/12);
+                float opacity=s.phase()==MaximumBlue.FADING?1-LimitlessKind.smooth(phaseAge/MaximumBlue.FADE):1;
+                balls.add(new Ball(p,vertical,size,age,0,false,1,opacity));
+                if(s.phase()==MaximumBlue.ACTIVE||s.phase()==MaximumBlue.FADING){
+                    for(int i=0;i<8;i++){
+                        float t=(age*.085f+i/8f)%1;double angle=i*2.4+age*.13;
+                        Vec3 offset=side.scale(Math.cos(angle)*(3.4+3.4*(1-t))).add(vertical.scale(Math.sin(angle)*(3.4+3.4*(1-t))));
+                        balls.add(new Ball(p.add(offset),offset.normalize(),.10f+.20f*t,age+i,0,false,1.5f,opacity*(.3f+.4f*t)));
+                    }
+                }
+            }else if(s.phase()==Purple200.CHARGING){
+                float progress=LimitlessKind.smooth(age/Purple200.CHARGE),join=LimitlessKind.smooth((progress-.30f)/.45f);float gap=.35f*(1-join);
+                if(mc.player!=null&&s.owner().equals(mc.player.getUUID())&&mc.options.getCameraType().isFirstPerson())p=p.add(dir.scale(.6));
+                balls.add(new Ball(p.add(side.scale(gap)),vertical,.18f+.15f*progress,age,0,false,1,1-join));
+                balls.add(new Ball(p.subtract(side.scale(gap)),vertical,.18f+.15f*progress,-age,1,false,1,1-join));
+                if(join>.35f)balls.add(new Ball(p,vertical,.22f+.35f*progress,age,2,false,1,LimitlessKind.smooth((join-.35f)/.65f)));
+            }else if(s.phase()==Purple200.FLYING||s.phase()==Purple200.FADING){
+                float opacity=s.phase()==Purple200.FADING?1-LimitlessKind.smooth(phaseAge/16):1;
+                balls.add(new Ball(p,vertical,(float)Purple200.RADIUS,age,2,false,1,opacity));
+                for(int i=1;i<=5;i++){Vec3 tail=p.subtract(dir.scale(i*3.6));if(tail.distanceTo(camera)<Purple200.RADIUS*1.15)continue;balls.add(new Ball(tail,vertical,(float)(Purple200.RADIUS*(1-i*.07)),age-i,2,false,1,opacity*(1-i*.12f)));}
+            }else if(s.phase()==LastResortMotion.PHASE){
+                Vec3 feet=p.add(0,-LastResortMotion.FUSION_HEIGHT,0);float join=LastResortMotion.merge(phaseAge),visible=LastResortMotion.visible(phaseAge);
+                Vec3 blue=LastResortMotion.worldOrb(feet,dir,phaseAge,true),red=LastResortMotion.worldOrb(feet,dir,phaseAge,false);
+                float ingredientFade=visible*(1-LimitlessKind.smooth((join-.65f)/.35f));
+                balls.add(new Ball(blue,vertical,.43f+.17f*join,age,0,false,1,ingredientFade));
+                balls.add(new Ball(red,vertical,.43f+.17f*join,-age,1,false,1,ingredientFade));
+                if(join>.45f)balls.add(new Ball(p,vertical,.3f+1.1f*join,age,2,false,1,LimitlessKind.smooth((join-.45f)/.55f)));
+            }else if(s.phase()==PurpleDetonation.GROWING){
                 float merge=LimitlessKind.smooth(phaseAge/12),ingredients=1-LimitlessKind.smooth((phaseAge-5)/9);
-                if(ingredients>.008){
+                if(ingredients>.008&&!LimitlessClient.npcOwner(s.owner())){
                     balls.add(new Ball(p.add(side.scale(1.6*(1-merge))),side,1.1f,age,0,true,1.2f,ingredients));
                     balls.add(new Ball(p.subtract(side.scale(1.6*(1-merge))),side,1.1f,-age,1,true,1.2f,ingredients));
                 }

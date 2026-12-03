@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "unlimitedvoid:cleave",
-    "unlimitedvoid:soul_cut"
+    "unlimitedvoid:soul_cut",
+    "unlimitedvoid:world_slash"
   ]
 }
